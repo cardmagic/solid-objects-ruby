@@ -13,8 +13,42 @@ def schedule_evaluation
 end
 ```
 
-Use `missed: :latest` to coalesce missed occurrences or `missed: :all` to
-enqueue each one.
+A recurring reminder that comes due late, for example after an outage, uses
+its `missed:` policy. The default is `:latest`. The policy can be a symbol or
+a string.
+
+- `missed: :latest` coalesces missed occurrences (the JS PRD's `run_once`). The
+  scheduler enqueues one occurrence and advances to the first scheduled time
+  after now.
+- `missed: :all` enqueues each missed occurrence (the JS PRD's `catch_up`). The
+  scheduler advances one interval at a time, even into the past, so each
+  missed occurrence becomes its own message on a later scheduler pass.
+- `missed: :skip` drops missed occurrences and waits for the next scheduled
+  time. An occurrence that is late but still before the next scheduled time
+  runs. Once a later scheduled time has also passed, the scheduler enqueues
+  nothing and advances to the first scheduled time after now.
+
+A one-shot reminder has no next scheduled time, so it fires once when it is
+due under every policy.
+
+## When a reminder fires
+
+`schedule(at:)` stores `at` as the reminder's `next_run_at`. The scheduler
+treats a reminder as due when `next_run_at` is on or before now. Now is the
+time passed to `run_due_reminders(now:)` in a test, and otherwise the database
+clock, which the scheduler reads and converts to UTC. A due reminder becomes an
+ordinary internal mailbox message, so retry and retention of a fired reminder
+follow that message. Time zone and clock skew are not a documented guarantee.
+
+A fired reminder is an internal message, so `authorize_message` is not called
+for it. An external enqueue of the same operation still is.
+
+If the actor no longer declares the reminder's operation when it comes due,
+the scheduler enqueues nothing and pauses the reminder. Its status becomes
+`"paused"` and its `error_class` is `"SolidObjects::UnknownMessage"`. A paused
+reminder is not claimed again. Scheduling the same name again arms it. A
+failure of an occurrence that was already enqueued does not pause the
+reminder: retries and dead letters stay on that message.
 
 ## A schedule call needs an operation
 
@@ -157,7 +191,18 @@ of an actor removes its reminders.
 
 `reminder` returns the status of one reminder, or `nil`. `reminders` lists
 every key of one operation. Both include the changes that the current turn
-staged.
+staged. A status reports `next_run_at`, `interval_seconds`, `missed_policy`,
+and `status`, and the run history of the reminder:
+
+- `occurrence` counts the times the scheduler enqueued the reminder. It starts
+  at 0. A window that `:skip` drops and a retry of an enqueued message do not
+  count.
+- `last_run_at` is the scheduler's now when it last enqueued the reminder, or
+  `nil` if it never has. It is not when the operation finished.
+- `error_class` names the error that paused the reminder, or is `nil`.
+
+Scheduling a name that already exists keeps `occurrence` and `last_run_at`,
+clears `error_class`, and sets the status to `"scheduled"`.
 
 Self-scheduling actors should also have a low-frequency application reconciler.
 It may read `SolidObjects::Instance.states_for`, `.without_pending_work`, and

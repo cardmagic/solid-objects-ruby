@@ -17,7 +17,8 @@ module SolidObjects
     UnscheduleIntent = Data.define(:name)
     UnscheduleAllIntent = Data.define(:operation)
     ReminderStatus = Data.define(:name, :operation, :key, :next_run_at, :interval_seconds,
-      :missed_policy, :occurrence, :status, :handle)
+      :missed_policy, :occurrence, :status, :handle, :last_run_at, :error_class)
+    MISSED_POLICIES = %w[latest all skip].freeze
     OutboundMessageIntent = Data.define(:actor_type, :actor_id, :operation, :arguments, :available_at, :idempotency_key)
 
     class << self
@@ -256,8 +257,8 @@ module SolidObjects
         raise ArgumentError, "reminder interval must be positive"
       end
       missed_policy = missed.to_s
-      unless %w[all latest].include?(missed_policy)
-        raise ArgumentError, "missed reminder policy must be all or latest"
+      unless MISSED_POLICIES.include?(missed_policy)
+        raise ArgumentError, "missed reminder policy must be latest, all, or skip"
       end
       reminder_key = validated_reminder_key(key)
       call = ScheduleCall.new(at:, key: reminder_key)
@@ -358,7 +359,9 @@ module SolidObjects
           interval_seconds: row.interval_seconds,
           missed_policy: row.missed_policy,
           occurrence: row.occurrence,
-          status: row.status
+          status: row.status,
+          last_run_at: row.last_run_at,
+          error_class: row.error_class
         )
       end
     end
@@ -368,19 +371,24 @@ module SolidObjects
       return view.delete_if { |_name, status| status.operation == intent.operation } if intent.is_a?(UnscheduleAllIntent)
       return view.delete(intent.name) if intent.is_a?(UnscheduleIntent)
 
+      # A replace moves the alarm but keeps its run history, and clears the
+      # error that paused it, as the commit will.
+      existing = view[intent.name]
       view[intent.name] = reminder_status(
         name: intent.name,
         operation: intent.operation,
         next_run_at: intent.at,
         interval_seconds: intent.interval_seconds,
         missed_policy: intent.missed_policy,
-        occurrence: view[intent.name]&.occurrence || 0,
-        status: "scheduled"
+        occurrence: existing&.occurrence || 0,
+        status: "scheduled",
+        last_run_at: existing&.last_run_at,
+        error_class: nil
       )
     end
 
-    # @rbs (name: String, operation: String, next_run_at: Time?, interval_seconds: untyped, missed_policy: String, occurrence: Integer, status: String) -> ReminderStatus
-    def reminder_status(name:, operation:, next_run_at:, interval_seconds:, missed_policy:, occurrence:, status:)
+    # @rbs (name: String, operation: String, next_run_at: Time?, interval_seconds: untyped, missed_policy: String, occurrence: Integer, status: String, last_run_at: Time?, error_class: String?) -> ReminderStatus
+    def reminder_status(name:, operation:, next_run_at:, interval_seconds:, missed_policy:, occurrence:, status:, last_run_at:, error_class:)
       ReminderStatus.new(
         name:,
         operation:,
@@ -390,7 +398,9 @@ module SolidObjects
         missed_policy:,
         occurrence:,
         status:,
-        handle: { REMINDER_HANDLE_KEY => name }
+        handle: { REMINDER_HANDLE_KEY => name },
+        last_run_at:,
+        error_class:
       )
     end
 

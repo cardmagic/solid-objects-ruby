@@ -127,11 +127,14 @@ module SolidObjects
       end
     end
 
-    # @rbs (Reminder, now: Time?) -> MessageReference?
+    # Returns the enqueued message, :skipped when a skip reminder dropped a
+    # missed window, :paused when its operation is unknown, or nil when the
+    # reminder or its actor is gone. Anything but nil is scheduler work.
+    # @rbs (Reminder, now: Time?) -> (MessageReference | :skipped | :paused)?
     def enqueue(reminder, now:)
       actor_class = SolidObjects.registry.fetch(reminder.actor_type)
       unless actor_class.definition.messages.key?(reminder.operation.to_sym)
-        raise UnknownMessage, "unknown reminder operation #{reminder.operation.inspect}"
+        return pause(reminder, UnknownMessage.new("unknown reminder operation #{reminder.operation.inspect}"))
       end
 
       mailbox = Mailbox.new(database_adapter:)
@@ -143,6 +146,8 @@ module SolidObjects
         next unless locked_reminder
         verify_claim!(locked_reminder)
         schedule_now = now || database_adapter.database_now
+        next skip_missed_window(locked_reminder, schedule_now) if missed_window?(locked_reminder, schedule_now)
+
         message = mailbox.enqueue_in_transaction(
           reference: Reference.new(actor_type: instance.actor_type, actor_id: instance.actor_id),
           operation: locked_reminder.operation,
@@ -155,13 +160,14 @@ module SolidObjects
         locked_reminder.update!(
           status: recurring ? "scheduled" : "completed",
           occurrence: locked_reminder.occurrence + 1,
+          last_run_at: schedule_now,
           next_run_at: recurring ? next_run_at(locked_reminder, schedule_now) : locked_reminder.next_run_at,
           claimed_by: nil,
           claimed_at: nil
         )
         message
       end
-      return unless message
+      return message unless message.is_a?(Message)
 
       mailbox.announce(message)
       SolidObjects.instrument(
@@ -179,6 +185,39 @@ module SolidObjects
       MessageReference.from_message(message)
     end
 
+    # A skip reminder runs an occurrence that is late inside its own slot, but
+    # once a later aligned time has also passed, every occurrence up to now is
+    # missed: none is enqueued, and the reminder waits for the next aligned
+    # time after now. One-shots have no next time, so they always fire.
+    # @rbs (Reminder, Time) -> bool
+    def missed_window?(reminder, now)
+      return false unless reminder.missed_policy == "skip" && reminder.interval_seconds.present?
+
+      now >= reminder.next_run_at + reminder.interval_seconds.to_f
+    end
+
+    # @rbs (Reminder, Time) -> :skipped
+    def skip_missed_window(reminder, now)
+      reminder.update!(next_run_at: next_run_at(reminder, now), claimed_by: nil, claimed_at: nil)
+      :skipped
+    end
+
+    # A reminder whose operation is unknown cannot become a message, so it is
+    # paused with the error recorded rather than left scheduled, where every
+    # scheduler pass would claim it and fail again. Only a new schedule of the
+    # same name arms it again.
+    # @rbs (Reminder, StandardError) -> (:paused | nil)
+    def pause(reminder, error)
+      database_adapter.transaction do
+        locked_reminder = Reminder.lock.find_by(id: reminder.id)
+        next unless locked_reminder
+        verify_claim!(locked_reminder)
+
+        locked_reminder.update!(status: "paused", error_class: error.class.name, claimed_by: nil, claimed_at: nil)
+        :paused
+      end
+    end
+
     # @rbs (Reminder) -> void
     def release(reminder)
       Reminder
@@ -193,6 +232,8 @@ module SolidObjects
       raise LostActivation, "reminder claim changed"
     end
 
+    # latest and skip advance to the first aligned time after now; all advances
+    # one interval, even into the past, so each missed occurrence is enqueued.
     # @rbs (Reminder, Time) -> Time
     def next_run_at(reminder, now)
       interval = reminder.interval_seconds.to_f
