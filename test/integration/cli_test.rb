@@ -84,7 +84,7 @@ class CLITest < ActiveSupport::TestCase
       dummy_root = File.expand_path("../dummy", __dir__)
       _output, error_output, status = Open3.capture3(
         {
-          "BUNDLE_GEMFILE" => File.expand_path("../../Gemfile", __dir__),
+          "BUNDLE_GEMFILE" => bundle_gemfile,
           "RAILS_ENV" => "test",
           "SOLID_OBJECTS_DUMMY_DATABASE" => File.join(directory, "dummy.sqlite3")
         },
@@ -105,7 +105,7 @@ class CLITest < ActiveSupport::TestCase
       database = File.join(directory, "dummy.sqlite3")
       completed = File.join(directory, "completed")
       environment = {
-        "BUNDLE_GEMFILE" => File.expand_path("../../Gemfile", __dir__),
+        "BUNDLE_GEMFILE" => bundle_gemfile,
         "RAILS_ENV" => "test",
         "SOLID_OBJECTS_CLI_WORKER_PROBE" => completed,
         "SOLID_OBJECTS_DUMMY_DATABASE" => database
@@ -159,7 +159,7 @@ class CLITest < ActiveSupport::TestCase
 
   def worker_environment(directory, probe)
     {
-      "BUNDLE_GEMFILE" => File.expand_path("../../Gemfile", __dir__),
+      "BUNDLE_GEMFILE" => bundle_gemfile,
       "RAILS_ENV" => "test",
       "SOLID_OBJECTS_CLI_WORKER_PROBE" => probe,
       "SOLID_OBJECTS_DUMMY_DATABASE" => File.join(directory, "dummy.sqlite3")
