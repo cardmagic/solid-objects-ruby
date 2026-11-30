@@ -339,19 +339,23 @@ module SolidObjects
     end
 
     # The view is the committed schedule with this turn's staged intents applied
-    # in order, so a read agrees with what the commit will leave behind.
+    # in order, so a read agrees with what the commit will leave behind. A
+    # completed one-shot is not reported, but it stays in the view until the
+    # intents are applied, because scheduling its name again reuses its row and
+    # keeps its run history.
     # @rbs () -> Hash[String, ReminderStatus]
     def reminder_view
-      reminder_intents.each_with_object(committed_reminders) do |intent, view|
-        apply_reminder_intent(view, intent)
+      view = reminder_intents.each_with_object(committed_reminders) do |intent, staged|
+        apply_reminder_intent(staged, intent)
       end
+      view.delete_if { |_name, status| status.status == "completed" }
     end
 
     # @rbs () -> Hash[String, ReminderStatus]
     def committed_reminders
       return {} unless instance_id
 
-      Reminder.where(instance_id:).where.not(status: "completed").each_with_object({}) do |row, view|
+      Reminder.where(instance_id:).each_with_object({}) do |row, view|
         view[row.name] = reminder_status(
           name: row.name,
           operation: row.operation,

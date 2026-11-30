@@ -201,8 +201,9 @@ and `status`, and the run history of the reminder:
   `nil` if it never has. It is not when the operation finished.
 - `error_class` names the error that paused the reminder, or is `nil`.
 
-Scheduling a name that already exists keeps `occurrence` and `last_run_at`,
-clears `error_class`, and sets the status to `"scheduled"`.
+Scheduling a name that already exists, including a one-shot that already
+fired, keeps `occurrence` and `last_run_at`, clears `error_class`, and sets the
+status to `"scheduled"`. The read in the same turn shows the same history.
 
 Self-scheduling actors should also have a low-frequency application reconciler.
 It may read `SolidObjects::Instance.states_for`, `.without_pending_work`, and

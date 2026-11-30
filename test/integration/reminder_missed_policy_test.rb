@@ -283,6 +283,24 @@ class ReminderMissedPolicyTest < ActiveSupport::TestCase
     assert_equal 1, SolidObjects::Reminder.where(actor_type: "reminder-tick").count
   end
 
+  # The row of a fired one-shot is reused when its name is scheduled again, so
+  # the in-turn read must show the history the commit will keep.
+  test "rearming a fired one-shot reads the same history in the turn and after it" do
+    arm(every: nil)
+    assert fire(at(10))
+    assert_nil seen, "a completed one-shot is not reported"
+    moved = at(INTERVAL * 10)
+
+    TickActor.ref("one").async.rearm_and_read(at: moved.to_i)
+    drain
+
+    in_turn = SolidObjects::Instance.find_by!(actor_type: "reminder-tick").state.fetch("seen")
+    assert_equal seen, in_turn
+    assert_equal 1, in_turn.fetch("occurrence")
+    assert_equal at(10).to_i, in_turn.fetch("last_run_at")
+    assert_equal "scheduled", in_turn.fetch("status")
+  end
+
   test "a mailbox failure of an enqueued occurrence does not pause the reminder" do
     SolidObjects.configuration.max_attempts = 1
     TickActor.ref("one").async.arm_explode(at: SCHEDULED_AT.to_i)
