@@ -298,9 +298,9 @@ module SolidObjects
 
     # The view is the committed schedule with this turn's staged intents applied
     # in order, so a read agrees with what the commit will leave behind. A
-    # completed one-shot is not reported, but it stays in the view until the
-    # intents are applied, because scheduling its name again reuses its row and
-    # keeps its run history.
+    # completed one-shot is not reported, but one this turn schedules again is in
+    # the view until the intents are applied, because the commit reuses its row
+    # and keeps its run history.
     # @rbs () -> Hash[String, ReminderStatus]
     def reminder_view: () -> Hash[String, ReminderStatus]
 
