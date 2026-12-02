@@ -2,11 +2,14 @@
 
 ## Unreleased
 
-- `schedule` accepts `missed: :skip`, which drops missed occurrences of a
-  recurring reminder and waits for the next scheduled time. An occurrence that
-  is late but still before the next scheduled time runs. Once a later
-  scheduled time has passed, the scheduler enqueues nothing and advances to
-  the first scheduled time after now. `:latest` and `:all` are unchanged.
+## 1.1.0 - 2026-12-02
+
+- Reminders (#110): `schedule` accepts `missed: :skip`, which drops missed
+  occurrences of a recurring reminder and waits for the next scheduled time.
+  An occurrence that is late but still before the next scheduled time runs.
+  Once a later scheduled time has passed, the scheduler enqueues nothing and
+  advances to the first scheduled time after now. `:latest` and `:all` are
+  unchanged.
 - `ReminderStatus` reports `last_run_at`, the scheduler's now when it last
   enqueued the reminder, and `error_class`, the error that paused it.
   Scheduling a name that already exists keeps `last_run_at` and `occurrence`
@@ -31,7 +34,22 @@
   whole effects and broadcasts tables for every batch. Each batch now also
   resumes after the last id of the previous one, and pruning stops after a
   short batch instead of running one more full query. The same messages are
-  pruned on every database. No migration is needed.
+  pruned on every database. No migration is needed (#113).
+
+- Update CI and the development and test dependencies. The gemspec and the
+  gem's runtime requirements are unchanged.
+  - #104: add weekly Dependabot updates for Bundler and GitHub Actions
+    (`.github/dependabot.yml`). Minor and patch updates are grouped, and
+    updates wait 10 days after a release.
+  - #105: add a `latest_rails` CI job that runs the tests and the
+    at-least-once demo against the newest Rails and Rack that the gemspec
+    allows, resolved fresh on every run (`gemfiles/latest_rails.gemfile`).
+  - #106: `ruby/setup-ruby` from 1.321.0 to 1.343.0, in the minor-and-patch
+    group.
+  - #107: `softprops/action-gh-release` from 2.6.2 to 3.0.4.
+  - #108: `actions/setup-node` from 4.4.0 to 7.1.0.
+  - #109: the minor-and-patch group, 15 updates to `Gemfile.lock`.
+  - #112: `brakeman` from 8.1.0 to 8.1.1, in the minor-and-patch group.
 
 ## 1.0.6 - 2026-11-08
 
