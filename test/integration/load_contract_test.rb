@@ -53,7 +53,7 @@ class LoadContractTest < ActiveSupport::TestCase
   def undefined_after_require
     @undefined_after_require ||= begin
       output, error_output, status = Open3.capture3(
-        { "BUNDLE_GEMFILE" => gem_root("Gemfile") },
+        { "BUNDLE_GEMFILE" => bundle_gemfile },
         Gem.ruby,
         "-e",
         probe,

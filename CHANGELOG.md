@@ -24,6 +24,16 @@
   scheduler, because the scheduler writes `last_run_at` on every enqueue. The
   doctor now reports the columns as missing when they are not installed.
 
+- Make `SolidObjects::MessagePruner#prune` fast on large tables. The guards
+  that keep a message alive (ready, claimed, dead-lettered, retried, unfinished
+  effects and undelivered broadcasts) are now correlated `NOT EXISTS`
+  subqueries instead of `NOT IN` lists. The `status != 'completed'` and
+  `status != 'delivered'` lists could not use an index, so SQLite scanned the
+  whole effects and broadcasts tables for every batch. Each batch now also
+  resumes after the last id of the previous one, and pruning stops after a
+  short batch instead of running one more full query. The same messages are
+  pruned on every database. No migration is needed.
+
 ## 1.0.6 - 2026-11-08
 
 - Add `docs/compare/temporal.md`, a comparison with the Temporal Ruby SDK.

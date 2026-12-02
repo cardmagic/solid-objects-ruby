@@ -24,9 +24,18 @@ module SolidObjects
     # @rbs () -> Array[ActiveRecord::Relation[Message]]
     def policy_relations: () -> Array[ActiveRecord::Relation[Message]]
 
+    # Messages that no live row points at. Each guard is a correlated NOT EXISTS
+    # rather than NOT IN, so the database can answer it with an index probe on
+    # the referencing table, even for the `status !=` guards that NOT IN could
+    # only answer by scanning, and a NULL in the referencing column cannot make
+    # the predicate unknown.
+    #
     # @rbs () -> ActiveRecord::Relation[Message]
     def prunable: () -> ActiveRecord::Relation[Message]
 
+    # Pages by primary key so each batch resumes after the previous one instead
+    # of re-walking rows that are still protected. A short page is the last one.
+    #
     # @rbs (ActiveRecord::Relation[Message]) -> Integer
     def prune_relation: (ActiveRecord::Relation[Message]) -> Integer
 
