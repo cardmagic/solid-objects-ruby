@@ -24,19 +24,14 @@ module SolidObjects
     # @rbs () -> Array[ActiveRecord::Relation[Message]]
     def policy_relations: () -> Array[ActiveRecord::Relation[Message]]
 
-    # Messages with no live reference. Each guard is a correlated NOT EXISTS
-    # rather than NOT IN: the planner can answer it with an index probe on the
-    # referencing table's message_id, even when the guard filters on a
-    # non-indexed column such as status, and a NULL in the referencing column
-    # cannot make the whole predicate unknown.
+    # Messages that no live row points at. Each guard is a correlated NOT EXISTS
+    # rather than NOT IN, so the database can answer it with an index probe on
+    # the referencing table, even for the `status !=` guards that NOT IN could
+    # only answer by scanning, and a NULL in the referencing column cannot make
+    # the predicate unknown.
     #
     # @rbs () -> ActiveRecord::Relation[Message]
     def prunable: () -> ActiveRecord::Relation[Message]
-
-    # Rows that keep a message alive, and the column that points at it.
-    #
-    # @rbs () -> Array[[ActiveRecord::Relation[untyped], Symbol]]
-    def reference_guards: () -> Array[[ ActiveRecord::Relation[untyped], Symbol ]]
 
     # Pages by primary key so each batch resumes after the previous one instead
     # of re-walking rows that are still protected. A short page is the last one.

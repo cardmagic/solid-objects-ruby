@@ -41,25 +41,14 @@ module SolidObjects
       relations << default_relation
     end
 
-    # Messages with no live reference. Each guard is a correlated NOT EXISTS
-    # rather than NOT IN: the planner can answer it with an index probe on the
-    # referencing table's message_id, even when the guard filters on a
-    # non-indexed column such as status, and a NULL in the referencing column
-    # cannot make the whole predicate unknown.
+    # Messages that no live row points at. Each guard is a correlated NOT EXISTS
+    # rather than NOT IN, so the database can answer it with an index probe on
+    # the referencing table, even for the `status !=` guards that NOT IN could
+    # only answer by scanning, and a NULL in the referencing column cannot make
+    # the predicate unknown.
     #
     # @rbs () -> ActiveRecord::Relation[Message]
     def prunable
-      reference_guards.reduce(Message.all) do |messages, (references, column)|
-        messages.where.not(
-          references.where(references.arel_table[column].eq(Message.arel_table[:id])).select(1).arel.exists
-        )
-      end
-    end
-
-    # Rows that keep a message alive, and the column that points at it.
-    #
-    # @rbs () -> Array[[ActiveRecord::Relation[untyped], Symbol]]
-    def reference_guards
       [
         [ ReadyMessage.all, :message_id ],
         [ ClaimedMessage.all, :message_id ],
@@ -67,7 +56,11 @@ module SolidObjects
         [ DeadLetter.where.not(retried_message_id: nil), :retried_message_id ],
         [ Effect.where.not(status: "completed"), :message_id ],
         [ Broadcast.where.not(status: "delivered"), :message_id ]
-      ]
+      ].reduce(Message.all) do |messages, (references, column)|
+        messages.where.not(
+          references.where(references.arel_table[column].eq(Message.arel_table[:id])).select(1).arel.exists
+        )
+      end
     end
 
     # Pages by primary key so each batch resumes after the previous one instead

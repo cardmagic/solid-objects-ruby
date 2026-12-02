@@ -106,9 +106,7 @@ class MessagePrunerTest < ActiveSupport::TestCase
     subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |*, payload|
       next unless payload[:sql].include?("NOT (EXISTS")
 
-      binds = payload[:type_casted_binds]
-      binds = binds.call if binds.respond_to?(:call)
-      lower_bounds << binds[-2]
+      lower_bounds << cursor_of(payload)
     end
 
     assert_equal 5, pruner(batch_size: 2).prune
@@ -132,12 +130,21 @@ class MessagePrunerTest < ActiveSupport::TestCase
   test "SQLite looks effects and broadcasts up by message id instead of scanning them" do
     skip "requires a SQLite query plan" unless database_family == :sqlite
 
-    sql = pruner.send(:policy_relations).last.where(id: 1..).order(:id).limit(1_000).to_sql
-    plan = SolidObjects::Record.connection.select_all("EXPLAIN QUERY PLAN #{sql}").map { |row| row["detail"] }
+    connection = SolidObjects::Record.connection
+    restoring_sqlite_statistics(connection) do
+      # The planner only prefers the message_id index once statistics say the
+      # tables are large and each message owns a few rows.
+      messages = Array.new(300) { create_message }
+      seed_effects_and_broadcasts(messages, per_message: 10)
+      connection.execute("ANALYZE")
 
-    [ SolidObjects::Effect, SolidObjects::Broadcast ].each do |model|
-      assert plan.any? { |step| step.match?(/\ASEARCH #{model.table_name} USING (COVERING )?INDEX \S+ \(message_id=\?\)/) }, plan.join("\n")
-      assert plan.none? { |step| step.match?(/\ASCAN #{model.table_name}/) }, plan.join("\n")
+      sql = pruner.send(:policy_relations).last.where(id: 1..).order(:id).limit(1_000).to_sql
+      plan = connection.select_all("EXPLAIN QUERY PLAN #{sql}").map { |row| row["detail"] }
+
+      [ SolidObjects::Effect, SolidObjects::Broadcast ].each do |model|
+        assert plan.any? { |step| step.match?(/\ASEARCH #{model.table_name} USING (COVERING )?INDEX \S+ \(message_id=\?\)/) }, plan.join("\n")
+        assert plan.none? { |step| step.match?(/\ASCAN #{model.table_name}/) }, plan.join("\n")
+      end
     end
   end
 
@@ -160,6 +167,29 @@ class MessagePrunerTest < ActiveSupport::TestCase
       .where(completed_at: ...(@now - SolidObjects.configuration.message_retention))
       .order(:id)
       .pluck(:id)
+  end
+
+  # Postgres and SQLite send the cursor as a bind; the MySQL clients inline it.
+  def cursor_of(payload)
+    binds = payload[:type_casted_binds]
+    binds = binds.call if binds.respond_to?(:call)
+    return binds[-2] if binds.present?
+
+    payload[:sql][/\bid[`"]? >= (\d+)/, 1].to_i
+  end
+
+  def seed_effects_and_broadcasts(messages, per_message:)
+    now = Time.current
+    rows = messages.flat_map { |message| Array.new(per_message) { |index| [ message, index ] } }
+    SolidObjects::Effect.insert_all!(rows.map { |message, _index|
+      { message_id: message.id, instance_id: message.instance_id, effect_id: SecureRandom.uuid, name: "work", arguments: {},
+        status: "completed", max_attempts: 3, available_at: now, completed_at: now, created_at: now, updated_at: now }
+    })
+    SolidObjects::Broadcast.insert_all!(rows.map { |message, index|
+      { message_id: message.id, instance_id: message.instance_id, broadcast_id: SecureRandom.uuid,
+        observable_name: "obs#{index}", value: {}, state_version: 1, activation_generation: 1, status: "delivered",
+        available_at: now, delivered_at: now, created_at: now, updated_at: now }
+    })
   end
 
   def message_selects
