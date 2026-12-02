@@ -293,6 +293,9 @@ module SolidObjects
 
         reminder = Reminder.find_or_initialize_by(instance:, name: intent.name)
         previous_run_at = reminder.next_run_at
+        # A move keeps occurrence and last_run_at, which are the alarm's run
+        # history, and clears error_class, which explained a pause the move
+        # ends.
         reminder.assign_attributes(
           actor_type: instance.actor_type,
           actor_id: instance.actor_id,
@@ -302,6 +305,7 @@ module SolidObjects
           interval_seconds: intent.interval_seconds,
           missed_policy: intent.missed_policy,
           status: "scheduled",
+          error_class: nil,
           claimed_by: nil,
           claimed_at: nil
         )

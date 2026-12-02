@@ -47,8 +47,28 @@ module SolidObjects
     # @rbs (now: Time?) -> Reminder?
     def claim_next: (now: Time?) -> Reminder?
 
-    # @rbs (Reminder, now: Time?) -> MessageReference?
-    def enqueue: (Reminder, now: Time?) -> MessageReference?
+    # Returns the enqueued message, :skipped when a skip reminder dropped a
+    # missed window, :paused when its operation is unknown, or nil when the
+    # reminder or its actor is gone. Anything but nil is scheduler work.
+    # @rbs (Reminder, now: Time?) -> (MessageReference | :skipped | :paused)?
+    def enqueue: (Reminder, now: Time?) -> (MessageReference | :skipped | :paused)?
+
+    # A skip reminder runs an occurrence that is late inside its own slot, but
+    # once a later aligned time has also passed, every occurrence up to now is
+    # missed: none is enqueued, and the reminder waits for the next aligned
+    # time after now. One-shots have no next time, so they always fire.
+    # @rbs (Reminder, Time) -> bool
+    def missed_window?: (Reminder, Time) -> bool
+
+    # @rbs (Reminder, Time) -> :skipped
+    def skip_missed_window: (Reminder, Time) -> :skipped
+
+    # A reminder whose operation is unknown cannot become a message, so it is
+    # paused with the error recorded rather than left scheduled, where every
+    # scheduler pass would claim it and fail again. Only a new schedule of the
+    # same name arms it again.
+    # @rbs (Reminder, StandardError) -> (:paused | nil)
+    def pause: (Reminder, StandardError) -> (:paused | nil)
 
     # @rbs (Reminder) -> void
     def release: (Reminder) -> void
@@ -56,6 +76,8 @@ module SolidObjects
     # @rbs (Reminder) -> void
     def verify_claim!: (Reminder) -> void
 
+    # latest and skip advance to the first aligned time after now; all advances
+    # one interval, even into the past, so each missed occurrence is enqueued.
     # @rbs (Reminder, Time) -> Time
     def next_run_at: (Reminder, Time) -> Time
 

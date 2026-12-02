@@ -76,7 +76,7 @@ module SolidObjects
         id message_id instance_id process_id activation_token
         activation_generation claimed_at
       ],
-      reminders: %w[id instance_id operation next_run_at status],
+      reminders: %w[id instance_id operation next_run_at status last_run_at error_class],
       effects: %w[
         id message_id instance_id effect_id status available_at
         success_operation failure_operation
