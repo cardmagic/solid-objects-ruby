@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Drop six indexes that a unique index already covers and index
+  `dead_letters.retried_message_id` (#115). Each of `ready_messages` and
+  `claimed_messages` repeated its `message_id` and `instance_id` unique
+  indexes, and `dead_letters` and `broadcasts` repeated their `message_id` ones,
+  so every insert and delete maintained two b-trees for one access path. The
+  foreign key `fk_so_dead_letters_retry` had no index on SQLite and PostgreSQL,
+  so each pruned message scanned `dead_letters`; the new index
+  `idx_so_dead_letters_retried_message` removes that scan, and MySQL keeps the
+  index it already created for the key. This is a minor-release change because
+  an existing installation has to run the migration. Install it with
+  `bin/rails solid_objects:install:migrations` and run your usual `db:migrate`
+  before you rely on the new indexes. Nothing in the gem reads the dropped
+  indexes by name, and the migration is reversible. A new installation reaches
+  the same index set. `index_solid_objects_messages_on_instance_id` and
+  `index_solid_objects_reminders_on_instance_id` repeat a unique index in the
+  same way and are left as they are.
+
 ## 1.1.0 - 2026-12-02
 
 - Reminders (#110): `schedule` accepts `missed: :skip`, which drops missed
