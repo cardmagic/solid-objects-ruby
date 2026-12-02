@@ -4,6 +4,28 @@
 
 ## 1.0.7 - 2026-12-01
 
+- Reminders (#110): `schedule` accepts `missed: :skip`, which drops missed
+  occurrences of a recurring reminder and waits for the next scheduled time.
+  An occurrence that is late but still before the next scheduled time runs.
+  Once a later scheduled time has passed, the scheduler enqueues nothing and
+  advances to the first scheduled time after now. `:latest` and `:all` are
+  unchanged.
+- `ReminderStatus` reports `last_run_at`, the scheduler's now when it last
+  enqueued the reminder, and `error_class`, the error that paused it.
+  Scheduling a name that already exists keeps `last_run_at` and `occurrence`
+  and clears `error_class`.
+- A reminder whose operation the actor no longer declares is paused when it
+  comes due, with `error_class` `"SolidObjects::UnknownMessage"`, instead of
+  staying scheduled. The scheduler no longer raises on it, and no longer
+  claims it again on every pass. Scheduling the same name again arms it.
+- `docs/reminders.md` documents the three missed policies and when a reminder
+  fires.
+- Add `db/migrate/20261130000000_add_solid_objects_reminder_run_history.rb`,
+  which adds `reminders.last_run_at` and `reminders.error_class` and allows
+  `skip` in the `missed_policy` check. An application installs it with
+  `bin/rails solid_objects:install:migrations` and runs it before it upgrades a
+  scheduler, because the scheduler writes `last_run_at` on every enqueue. The
+  doctor now reports the columns as missing when they are not installed.
 - Make `SolidObjects::MessagePruner#prune` fast on large tables. The guards
   that keep a message alive (ready, claimed, dead-lettered, retried, unfinished
   effects and undelivered broadcasts) are now correlated `NOT EXISTS`
@@ -14,8 +36,14 @@
   short batch instead of running one more full query. The same messages are
   pruned on every database. No migration is needed (#113).
 
-- Update the CI actions and the development and test dependencies. The
-  gemspec and the gem's runtime requirements are unchanged.
+- Update CI and the development and test dependencies. The gemspec and the
+  gem's runtime requirements are unchanged.
+  - #104: add weekly Dependabot updates for Bundler and GitHub Actions
+    (`.github/dependabot.yml`). Minor and patch updates are grouped, and
+    updates wait 10 days after a release.
+  - #105: add a `latest_rails` CI job that runs the tests and the
+    at-least-once demo against the newest Rails and Rack that the gemspec
+    allows, resolved fresh on every run (`gemfiles/latest_rails.gemfile`).
   - #106: `ruby/setup-ruby` from 1.321.0 to 1.343.0, in the minor-and-patch
     group.
   - #107: `softprops/action-gh-release` from 2.6.2 to 3.0.4.

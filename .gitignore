@@ -9,3 +9,4 @@
 /.claude
 /.codex
 /node_modules
+/gemfiles/*.lock

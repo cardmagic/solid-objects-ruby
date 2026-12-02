@@ -34,7 +34,7 @@ class ActiveRecordLoadTimingTest < ActiveSupport::TestCase
   # before the question was asked.
   def probe_result
     output, error_output, status = Open3.capture3(
-      { "BUNDLE_GEMFILE" => gem_root("Gemfile") },
+      { "BUNDLE_GEMFILE" => bundle_gemfile },
       Gem.ruby,
       "-e",
       probe,

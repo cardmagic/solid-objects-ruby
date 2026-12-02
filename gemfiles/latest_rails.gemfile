@@ -1,0 +1,14 @@
+# Unlocked appraisal of the newest activerecord, actionpack, railties, and
+# rack the gemspec's >= bounds allow. CI resolves this Gemfile fresh on every
+# run; do not commit a lockfile.
+source "https://rubygems.org"
+
+gemspec path: ".."
+
+group :development, :test do
+  gem "activejob", ">= 7.1", require: false
+  gem "mysql2", ">= 0.5", require: false
+  gem "pg", ">= 1.5", require: false
+  gem "redis", ">= 5.0", require: false
+  gem "sqlite3", ">= 2.1", require: false
+end
