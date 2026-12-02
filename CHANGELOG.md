@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+- Add `db/migrate/20261202000000_refine_solid_objects_indexes.rb` (#115). This
+  change is for the next minor release, because an existing install must run
+  the migration. An existing install copies it with
+  `bin/rails solid_objects:install:migrations` and runs it with its usual
+  `bin/rails db:migrate` before it relies on the new indexes. A new install
+  gets the same indexes. The migration is reversible.
+  - It drops six plain indexes that a unique index already covers:
+    `index_solid_objects_ready_messages_on_message_id`,
+    `index_solid_objects_claimed_messages_on_message_id`,
+    `index_solid_objects_dead_letters_on_message_id`,
+    `index_solid_objects_broadcasts_on_message_id`,
+    `index_solid_objects_ready_messages_on_instance_id`, and
+    `index_solid_objects_claimed_messages_on_instance_id`. Inserts and deletes
+    on those tables update fewer indexes. Queries use the unique indexes.
+  - It adds `idx_so_dead_letters_retried_message` on
+    `dead_letters.retried_message_id`. Before, SQLite and PostgreSQL scanned
+    `dead_letters` for each deleted message, for example in
+    `SolidObjects::MessagePruner#prune`, so pruning slowed as dead letters
+    accumulated. MySQL already has an index on that column for its foreign key,
+    so the migration keeps that index and adds no second one.
+
 ## 1.1.0 - 2026-12-02
 
 - Reminders (#110): `schedule` accepts `missed: :skip`, which drops missed
