@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-02
+
 - Drop six indexes that a unique index already covers and index
   `dead_letters.retried_message_id` (#115). Each of `ready_messages` and
   `claimed_messages` repeated its `message_id` and `instance_id` unique
