@@ -23,7 +23,6 @@
   `bin/rails solid_objects:install:migrations` and runs it before it upgrades a
   scheduler, because the scheduler writes `last_run_at` on every enqueue. The
   doctor now reports the columns as missing when they are not installed.
-
 - Make `SolidObjects::MessagePruner#prune` fast on large tables. The guards
   that keep a message alive (ready, claimed, dead-lettered, retried, unfinished
   effects and undelivered broadcasts) are now correlated `NOT EXISTS`
