@@ -7,6 +7,10 @@ class RedundantIndexScratch < ActiveRecord::Base
   self.abstract_class = true
 end
 
+class RedundantIndexFresh < ActiveRecord::Base
+  self.abstract_class = true
+end
+
 # A plain index whose leading columns already lead a unique index on the same
 # table is a second b-tree for one access path, and every write maintains both.
 class RedundantIndexSchemaTest < ActiveSupport::TestCase
@@ -117,9 +121,10 @@ class RedundantIndexSchemaTest < ActiveSupport::TestCase
       apply(migrations.fetch(migration_index), scratch, :up)
 
       assert_final_index_set(scratch)
-      assert_equal signature(connection), signature(scratch)
+      assert_equal signature(fresh_sqlite_install(directory)), signature(scratch)
     ensure
       RedundantIndexScratch.remove_connection
+      RedundantIndexFresh.remove_connection
     end
   end
 
@@ -204,8 +209,15 @@ class RedundantIndexSchemaTest < ActiveSupport::TestCase
     assert_empty uncovered_foreign_keys(target, columns: %w[message_id instance_id])
   end
 
-  # Index names differ for the auto-created MySQL foreign key index, so the
-  # comparison is on table, columns and uniqueness.
+  # Both sides are SQLite: a MySQL database adds indexes for foreign keys that
+  # SQLite does not, so the live connection is not comparable with a scratch one.
+  def fresh_sqlite_install(directory)
+    RedundantIndexFresh.establish_connection(adapter: "sqlite3", database: File.join(directory, "f.sqlite3"))
+    fresh = RedundantIndexFresh.connection
+    SolidObjects::SchemaBootstrap.install(connection: fresh)
+    fresh
+  end
+
   def signature(target)
     all_indexes(target).map { |index| [ index.table, index.columns, index.unique ] }.sort_by(&:inspect)
   end
