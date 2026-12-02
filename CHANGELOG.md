@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 1.0.7 - 2026-12-01
+## 1.1.0 - 2026-12-02
 
 - Reminders (#110): `schedule` accepts `missed: :skip`, which drops missed
   occurrences of a recurring reminder and waits for the next scheduled time.
