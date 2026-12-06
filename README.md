@@ -9,7 +9,7 @@ Solid Objects is a SQL-backed virtual actor library for Ruby on Rails, with
 durable state, ordered operations, and automatic activation. Each actor has a
 stable identity, and its state lives in the SQL database that your app already
 uses. [Virtual actors in Ruby on Rails](docs/virtual-actors.md) explains the
-model and when to use it.
+model.
 
 **Status.** Version 1.0: the public API follows semantic versioning and does
 not break before 2.0. [Versioning](docs/versioning.md) gives the limits of the
@@ -48,7 +48,6 @@ And so much more.
 - [An expiring ticket hold](#an-expiring-ticket-hold)
 - [Why this exists](#why-this-exists)
 - [Good uses](#good-uses)
-- [When a transaction is better](#when-a-transaction-is-better)
 - [Guarantees and boundaries](#guarantees-and-boundaries)
 - [Guides](#guides)
 - [Read more](#read-more)
@@ -152,15 +151,6 @@ PostgreSQL, or MySQL. Redis and a separate actor service are not required.
 
 Different identities can run concurrently. One actor ID for the whole application is a bottleneck.
 
-## When a transaction is better
-
-Often. If the entire invariant fits inside one request, use `with_lock`, a
-database constraint, or a short transaction. A row lock is usually the clearest answer.
-
-Use Solid Objects when work must happen later, survive a restart, or stay
-ordered across several requests or jobs. A plain counter remains one line of
-SQL and should be allowed to enjoy that.
-
 ## Guarantees and boundaries
 
 - Calls are durably ordered per identity. Different identities may run concurrently.
@@ -191,7 +181,6 @@ every claim in [`test/guides/`](test/guides/):
 - [Five-minute Rails guide](https://solidobjects.dev/5min/rails)
 - [Virtual actors in Ruby on Rails](docs/virtual-actors.md)
 - [Guide for coding agents](docs/agents.md)
-- [Choosing Solid Objects](docs/fit.md)
 - [Comparisons with Solid Queue and GoodJob](docs/comparisons.md)
 - [Operations and recovery](docs/operations.md)
 - [Observability and diagnostics](docs/observability.md)

@@ -91,42 +91,6 @@ use one of these guides:
 - [The agent guide](agents.md), which gives setup and verification steps for
   coding agents.
 
-## When to use it
-
-Solid Objects is a good candidate when most of these conditions are true:
-
-- State belongs to one durable identity, such as a cart, room, booking,
-  device, account, or workflow.
-- Writes for that identity must be serialized across requests, jobs, and
-  processes.
-- The work must happen later, survive a restart, or stay ordered across more
-  than one request.
-- The state is a bounded JSON document.
-- The identity needs reminders, external effects, or reactive Rails views that
-  follow its committed state.
-
-## When to use something else
-
-Do not use an actor when a simpler tool enforces the invariant:
-
-- One short transaction, `with_lock`, or a database constraint is enough. A row
-  lock is often the clearest answer.
-- The work is CPU-intensive or data-parallel. An actor serializes work. It does
-  not add CPU parallelism.
-- One hot identity must accept many writes for each second, for example a
-  request-path rate limiter or a page-view counter.
-- The state is large, relational, or query-heavy. Keep that data in normal
-  tables.
-- The operation must change two actor identities in one atomic transaction.
-  Solid Objects has no cross-actor transactions.
-- You need exactly-once calls to an external API. No actor library can promise
-  that through every network failure. Solid Objects gives at-least-once
-  delivery and stable effect IDs for idempotency keys.
-- You need replay of named workflow steps from a step log. That is a durable
-  execution engine, not an actor.
-
-[Choosing Solid Objects](fit.md) has the full checklist and the cost model.
-
 ## How it compares
 
 This table compares coordination models for a Rails application. It does not

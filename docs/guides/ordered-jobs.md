@@ -201,13 +201,6 @@ You do not assign sequence numbers. The actor mailbox gives the order.
 - The account applies 102 entries. Then the first entry arrives again. The balance does not change.
 - The statement reminder runs after the test resets the caller process.
 
-## Choose
-
-- Independent jobs: use a normal queue.
-- One job at a time for each customer, order not important: use `limits_concurrency`.
-- Low volume and one order for everything: use one serial queue.
-- Order for each customer plus durable state, reminders, and recovery: use an actor for each customer.
-
 ## Run it in production
 
 - Run `bundle exec solid_objects start`. Async messages and reminders run only while this process runs. The database keeps unfinished work in SQL while the process does not run.

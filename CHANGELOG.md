@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Documentation only. The README, the agent guide, the category guide, the
+  comparisons index, the race-conditions and ordered-jobs guides, and the Solid
+  Queue and GoodJob comparison pages no longer carry "when to use" or "choose"
+  sections. The tested examples, guarantees, limits, and API reference are
+  unchanged. No runtime change.
+
 ## 1.2.0 - 2026-12-02
 
 - Drop six indexes that a unique index already covers and index

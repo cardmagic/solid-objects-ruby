@@ -2,16 +2,6 @@
 
 Most Rails races need a database constraint, an atomic update, a row lock, or optimistic locking. A virtual actor helps when one resource has a lifecycle. Requests, jobs, and timers change it, and these changes must occur in order and survive a restart. Solid Objects (the `solid_objects` gem) provides that actor on the SQL database that the application already uses.
 
-## Choose the right tool
-
-| Problem | Start with | When Solid Objects becomes relevant |
-| --- | --- | --- |
-| Duplicate records | A unique index in the database | A larger entity lifecycle also needs ordered durable work |
-| Concurrent increments or an inventory decrement | An atomic SQL update or a short transaction | The operation is part of holds, expiry, retries, and later commands |
-| Two people edit from an old form | Optimistic locking or a revision check | The entity also needs coordination across jobs and requests |
-| Several database changes in one request | A transaction and the correct row locks | Work must continue after that transaction and survive failures |
-| Commands that arrive through requests, jobs, and reminders | An explicit coordination design | This is the main use for an actor. The rest of this guide shows it |
-
 ## Use the Rails tools first
 
 ### Unique index

@@ -1,6 +1,6 @@
 # Solid Queue limits_concurrency and Solid Objects: ordered work for each customer in Rails
 
-Solid Queue is the default Active Job backend in Rails 8. Its `limits_concurrency` option runs at most a set number of jobs at a time for each key, but it does not guarantee their order. Solid Objects (the `solid_objects` gem) gives each customer one actor with an ordered mailbox, its own durable state, and reminders, in the SQL database that the app already uses. Use Solid Queue when jobs are independent or order does not matter. Use Solid Objects when the updates for one customer must apply in the order they arrived, and each customer has state that a retry must keep.
+Solid Queue is the default Active Job backend in Rails 8. Its `limits_concurrency` option runs at most a set number of jobs at a time for each key, but it does not guarantee their order. Solid Objects (the `solid_objects` gem) gives each customer one actor with an ordered mailbox, its own durable state, and reminders, in the SQL database that the app already uses.
 
 Solid Objects is an independent project. It is not affiliated with Rails, 37signals, or Solid Queue.
 
@@ -29,19 +29,6 @@ Not with a guarantee. Solid Queue says that "Jobs are unblocked in order of prio
 - A job that `retry_on` enqueues again waits like a new job. Retried jobs "get in the queue for getting an open semaphore". So the retry of an earlier job can run after a job that was enqueued later.
 - With `on_conflict: :discard`, Solid Queue discards the job instead.
 - In Solid Objects, a second message for the same actor waits in the mailbox. Messages run in the order that the runtime stores them.
-
-## Choose Solid Queue when
-
-- The jobs are independent.
-- You need at most a set number of jobs at a time for each key, and order does not matter.
-- The job keeps no state of its own between runs.
-- You need recurring tasks for the whole app, batches, or a job dashboard. Solid Objects has no batches and no app-wide recurring tasks. Its reminders can repeat with `every:` for one actor, and its dashboard shows actors, not jobs.
-
-## Choose Solid Objects when
-
-- The updates for one customer must apply in the order they arrived.
-- Each customer has state that the updates read and change, for example the last synced version.
-- A failed update must wait with backoff, keep its place in the order, and survive a restart.
 
 ## The same terms in each
 
@@ -218,8 +205,6 @@ How it works:
 - [Maintenance and continuity](../maintenance.md) tells you who maintains the project and how a release is made.
 - One first-party application with more than 100,000 users runs it in production. That is a count of users, not a measure of load.
 - The [benchmarks](../benchmarks.md) are development measurements. [Versioning](../versioning.md) states what version 1.0 does not claim.
-
-Solid Queue is older and has more users. If that matters more than order for each customer, choose Solid Queue and add a sequence check, as the [ordered jobs guide](../guides/ordered-jobs.md) shows.
 
 **Does it need another process?** Yes. `bundle exec solid_objects start` runs async messages, effects, and reminders. Solid Queue also needs a process: `bin/jobs` or the Puma plugin. While the Solid Objects process is down, pending work stays in SQL.
 

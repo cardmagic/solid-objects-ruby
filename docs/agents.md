@@ -4,31 +4,9 @@ This guide is for a coding agent that evaluates or adds Solid Objects in a
 Ruby on Rails application. It gives the facts and steps in a fixed order. Each
 step links to the maintained documentation for more detail.
 
-## 1. Check the fit first
+## 1. Guides
 
-Use Solid Objects only if you can answer yes to most of these questions:
-
-1. Does one identity, such as a cart, room, booking, account, or device, own
-   the state?
-2. Must writes for that identity happen one at a time across requests, jobs,
-   and processes?
-3. Must some work happen later or continue after a process restart?
-4. Is the state a bounded JSON document, not a large relational dataset?
-5. Can the application run one more process, `bundle exec solid_objects start`,
-   for reminders and background work?
-
-Select a simpler tool in these cases:
-
-| Requirement | Use instead |
-| --- | --- |
-| The invariant fits in one request | `with_lock`, a unique index, or a short transaction |
-| CPU-intensive or parallel work | Background jobs or Ractors. An actor serializes work |
-| Thousands of writes for each second to one key | A counter column, a cache, or Solid Objects Pro |
-| One atomic change across two actor identities | One SQL transaction on normal tables |
-| Exactly-once calls to an external API | Not available from any actor library. Use provider idempotency keys |
-
-The full checklist is in [Choosing Solid Objects](fit.md). The category guide
-is [Virtual actors in Ruby on Rails](virtual-actors.md).
+The category guide is [Virtual actors in Ruby on Rails](virtual-actors.md).
 
 Problem guides compare the plain Rails fix with an actor and test each claim:
 
