@@ -62,7 +62,7 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
       flunk("README.md has no TicketSale console session")
   end
 
-  # @rbs () -> Array[untyped]
+  # @rbs () -> Array[Hash[String, bool | Integer] | Integer]
   def documented_results
     documented_console_session.scan(/^# => (.+)$/).flatten.map { |result| JSON.parse(result.gsub(" => ", ": ")) }
   end
