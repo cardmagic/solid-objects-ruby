@@ -1,3 +1,4 @@
+# rbs_inline: enabled
 # frozen_string_literal: true
 
 require "database_test_helper"
@@ -8,18 +9,22 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   FIT_CHECK = /when to use|use solid objects when|choose solid objects when/i
   CONTROLLER_HELPERS = /\bparams\b|\bcurrent_user\b|\brender\b/
 
+  # @rbs () -> String
   def readme
     File.read(File.join(ROOT, "README.md"))
   end
 
+  # @rbs (String) -> String
   def section(heading)
     readme[/^## #{Regexp.escape(heading)}\n(.*?)(?=^## )/m, 1] || flunk("README has no ## #{heading} section")
   end
 
+  # @rbs () -> String
   def installation
     section("Installation")
   end
 
+  # @rbs () -> String
   def ticket_hold
     section("An expiring ticket hold")
   end
