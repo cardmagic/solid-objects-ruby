@@ -72,9 +72,11 @@ bin/rails db:migrate
 bin/rails solid_objects:doctor
 ```
 
-`rails new` uses SQLite by default. A new Rails application resolves Rails
-8.1.4 or newer, which works with the `json` gem. For an older Rails
-application, read
+`rails new` uses SQLite by default. The `rails` command makes an application
+for its own Rails version. With a current `rails` command, a new Rails
+application resolves Rails 8.1.4 or newer, which works with the `json` gem. If
+`bin/rails --version` shows a version older than 8.1.4, or the doctor prints
+`FAIL json`, read
 [Installing and upgrading](docs/operations.md#installing-and-upgrading)
 before you continue.
 
@@ -154,10 +156,11 @@ sale.available
 
 Those results are for the first run on a fresh database or a new `ticket_demo`
 application. The console calls run one after the other, so ada always gets the
-ticket. A second run of the same holds on the same database returns
-`{"held" => false, "available" => 0}` for both buyers. A synchronous call
-returns the committed result as JSON data, so the keys are strings. The same
-`TicketSale.ref(...).hold(...)` call also works from a controller or a job.
+ticket. A second run of the same holds on the same database, before the
+reminder runs, returns `{"held" => false, "available" => 0}` for both buyers.
+A synchronous call returns the committed result as JSON data, so the keys are
+strings. The same `TicketSale.ref(...).hold(...)` call also works from a
+controller or a job.
 
 If you stop the runtime before the ten minutes pass and start it again after
 they pass, the reminder still runs. The reminder stays in the Rails database,

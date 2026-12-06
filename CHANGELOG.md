@@ -6,7 +6,9 @@
   creates an application with `rails new ticket_demo`, installs exactly
   version 1.2.0 with `bundle add solid_objects --version "1.2.0"`, and shows
   the authorization warning that the first `bin/rails solid_objects:doctor`
-  run prints. The ticket hold example now uses a `bin/rails console` session
+  run prints. It tells you to check `bin/rails --version`, because an older
+  `rails` command makes an application older than Rails 8.1.4. The ticket hold
+  example now uses a `bin/rails console` session
   that shows the results of the first run, and it tells you what
   `sale.available` returns after the reminder runs.
 

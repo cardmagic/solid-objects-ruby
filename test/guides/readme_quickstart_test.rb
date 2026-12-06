@@ -48,6 +48,22 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes fenced_blocks(section("Installation"), "text"), "#{warning}\n"
   end
 
+  test "the installation tells a reader to check the Rails version that rails new made" do
+    minimum = read("docs/operations.md")[/works only with Active Support (\d+\.\d+\.\d+) or newer/, 1]
+    installation = prose("Installation")
+
+    assert_includes installation, "`bin/rails --version` shows a version older than #{minimum}"
+    assert_includes installation, "(docs/operations.md#installing-and-upgrading)"
+  end
+
+  test "the installation names the line the doctor prints for an incompatible json gem" do
+    json_compatibility = Struct.new(:problem).new("Active Support cannot decode JSON")
+    report = SolidObjects::Doctor.new(json_compatibility:).call.to_s.lines(chomp: true)
+    failure = report.find { |line| line.start_with?("FAIL") && line.include?(" json: ") }
+
+    assert_includes prose("Installation"), "the doctor prints `#{failure[/\A\S+ json/]}`"
+  end
+
   test "the console session returns the results the README shows on a first run" do
     session = console_session
     sale = TicketSale.ref("concert")
@@ -66,6 +82,21 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
 
     assert_equal [ refused, refused ], [ "ada", "grace" ].map { |buyer| sale.hold(buyer:) }
     assert_includes prose("An expiring ticket hold"), '`{"held" => false, "available" => 0}` for both buyers'
+  end
+
+  test "a repeat hold after the reminder runs gets the ticket again" do
+    sale = TicketSale.ref("concert")
+    [ "ada", "grace" ].each { |buyer| sale.hold(buyer:) }
+
+    run_due_reminders(now: 11.minutes.from_now)
+    drain_solid_objects(roles: [ :actors ])
+
+    assert_equal({ "held" => true, "available" => 0 }, sale.hold(buyer: "ada"))
+    assert_includes(
+      prose("An expiring ticket hold"),
+      "A second run of the same holds on the same database, before the reminder runs, " \
+      'returns `{"held" => false, "available" => 0}` for both buyers'
+    )
   end
 
   test "the reminder returns the ticket after it runs" do
