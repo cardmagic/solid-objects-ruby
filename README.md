@@ -55,19 +55,35 @@ And so much more.
 
 ## Installation
 
-Solid Objects requires Ruby 3.3 or newer and Rails 7.1 or newer. Coding agents
-should follow the [agent guide](docs/agents.md), which gives each step in order.
+Solid Objects requires Ruby 3.3 or newer and Rails 7.1 or newer. This
+walkthrough also needs SQLite 3.35 or newer and the `rails` command. Coding
+agents should follow the [agent guide](docs/agents.md), which gives each step
+in order.
+
+From an empty directory:
 
 ```bash
-bundle add solid_objects
+rails new ticket_demo
+cd ticket_demo
+bundle add solid_objects --version "1.2.0"
 bin/rails generate solid_objects:install
 bin/rails db:migrate
 bin/rails solid_objects:doctor
 ```
 
-The generator adds Solid Objects tables to the application's existing database.
-All authorization policies deny by default, a rare example of generated code
-declining to become an incident.
+`rails new` uses SQLite by default. The generator adds Solid Objects tables to
+that database. A new Rails application resolves Rails 8.1.4 or newer, which
+works with the `json` gem. For an older Rails application, read
+[Installing and upgrading](docs/operations.md#installing-and-upgrading)
+before you continue.
+
+The generator writes `config/initializers/solid_objects.rb` and copies the
+migrations. All authorization policies deny by default. The doctor reports
+this condition as a warning:
+
+```text
+WARN authorization: all five policies denied a neutral context; review the generated initializer before use
+```
 
 For the local example below, allow messages and queries in the generated
 initializer:
@@ -79,8 +95,9 @@ SolidObjects.configure do |configuration|
 end
 ```
 
-Those callbacks are for local testing only. Production policies must bind actor
-IDs and operations to the authenticated user or tenant.
+Do not change the other generated policies. Those two grants are for local
+testing only. Production policies must bind actor IDs and operations to the
+authenticated user or tenant.
 
 ## An expiring ticket hold
 
@@ -109,26 +126,39 @@ class TicketSale < SolidObjects::Actor
 end
 ```
 
-Call it from a controller, job, console, or anywhere else in the Rails app:
+The same `TicketSale.ref(...).hold(...)` call works from a console, a
+controller, a job, or anywhere else in the Rails app. In a second terminal,
+from the new application:
 
-```ruby
-result = TicketSale.ref(params.require(:event_id)).hold(
-  buyer: current_user.id.to_s
-)
-render json: result
+```bash
+bin/rails console
 ```
 
-Concurrent requests for the same event enter the same durable mailbox and
-commit one at a time. The successful call stores the hold and its ten-minute
-reminder with the state change. The direct call needs no worker; the reminder
-does:
+```ruby
+sale = TicketSale.ref("concert")
+sale.hold(buyer: "ada")
+# => {"held" => true, "available" => 0}
+sale.hold(buyer: "grace")
+# => {"held" => false, "available" => 0}
+sale.available
+# => 0
+```
+
+Those results are for the first run on a fresh database or a new `ticket_demo`
+app. The console calls run one after the other, so ada always gets the ticket.
+Running the same holds again on the same database before the reminder runs
+returns `{"held" => false, "available" => 0}` for both buyers. A synchronous
+call returns the committed result as JSON data, so the keys are strings. The
+successful call stores the hold and its ten-minute reminder with the state
+change. The direct call needs no worker; the reminder does:
 
 ```bash
 bundle exec solid_objects start
 ```
 
 Stop that process before the deadline and restart it afterwards. The reminder
-is still in the Rails database and runs when the process returns. The reminder survived the restart.
+is still in the Rails database and runs when the process returns. After the
+reminder runs, `sale.available` is `1`.
 
 ## Why this exists
 

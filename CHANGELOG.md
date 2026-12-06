@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- The README now starts from an empty directory. The Installation section runs
+  `rails new ticket_demo`, installs the gem with
+  `bundle add solid_objects --version "1.2.0"`, and shows the authorization
+  warning that `bin/rails solid_objects:doctor` prints before you grant the two
+  local demo policies. "An expiring ticket hold" now tries the `TicketSale`
+  actor in `bin/rails console` and gives the results of a first run. It no
+  longer shows a controller snippet that a new application does not have.
+  Documentation only. No runtime change.
+
 ## 1.2.1 - 2026-12-05
 
 - Documentation only. The README, the agent guide, the category guide, the
