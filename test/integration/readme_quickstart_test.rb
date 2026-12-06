@@ -1,3 +1,4 @@
+# rbs_inline: enabled
 # frozen_string_literal: true
 
 require "database_test_helper"
@@ -40,22 +41,27 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     TicketSale.ensure_registered!
   end
 
+  # @rbs () -> String
   def readme
     File.read(File.join(ROOT, "README.md"))
   end
 
+  # @rbs (String) -> String
   def section(heading)
     readme[/^## #{Regexp.escape(heading)}\n(.*?)(?=^## |\z)/m, 1] || flunk("README.md has no ## #{heading} section")
   end
 
+  # @rbs (String) -> String
   def prose(heading)
     section(heading).gsub(/^```.*?^```$/m, "").squish
   end
 
+  # @rbs () -> Array[untyped]
   def documented_results
     CONSOLE_SESSION.scan(/^# => (.+)$/).flatten.map { |result| JSON.parse(result.gsub(" => ", ": ")) }
   end
 
+  # @rbs (String) -> Array[String]
   def heading_anchors(markdown)
     occurrences = {}
     markdown.gsub(/^```.*?^```$/m, "").scan(/^\#{1,6} (.+)$/).flatten.map do |heading|
