@@ -71,9 +71,10 @@ bin/rails db:migrate
 bin/rails solid_objects:doctor
 ```
 
-`rails new` uses SQLite by default. A new Rails application resolves Rails
-8.1.4 or newer, which works with the `json` gem. For an older Rails
-application, read
+`rails new` uses SQLite by default. A new Rails application from a current
+`rails` command resolves Rails 8.1.4 or newer, which works with the `json`
+gem. An older `rails` command creates an application on that older Rails
+version. If `bin/rails --version` prints a version older than 8.1.4, read
 [Installing and upgrading](docs/operations.md#installing-and-upgrading)
 before you continue.
 

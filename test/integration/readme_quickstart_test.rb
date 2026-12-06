@@ -54,6 +54,13 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes File.read(File.join(ROOT, "docs/operations.md")), "\n## Installing and upgrading\n"
   end
 
+  test "the installation tells a reader with an older rails command to check the generated version" do
+    prose = installation.squish
+
+    refute_includes prose, "A new Rails application resolves Rails 8.1.4 or newer"
+    assert_includes prose, "If `bin/rails --version` prints a version older than 8.1.4, read [Installing and upgrading](docs/operations.md#installing-and-upgrading) before you continue."
+  end
+
   test "the installation shows the warning that the doctor prints for the generated policies" do
     deny = ->(**) { false }
     SolidObjects.configuration.authorize_message = deny

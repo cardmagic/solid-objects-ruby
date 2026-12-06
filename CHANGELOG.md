@@ -6,7 +6,9 @@
   the release: `rails new ticket_demo`, then
   `bundle add solid_objects --version "1.2.1"`, the install generator, the
   migrations, and `bin/rails solid_objects:doctor`. It shows the warning that
-  the doctor prints for the generated deny-all policies. The expiring ticket
+  the doctor prints for the generated deny-all policies. It tells you to run
+  `bin/rails --version` and, below Rails 8.1.4, to read Installing and
+  upgrading before you continue. The expiring ticket
   hold is now a `bin/rails console` session with the expected first-run
   results, in place of a controller snippet that a new application does not
   have. No runtime change.
