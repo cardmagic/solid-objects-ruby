@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- In a Rails application, `bin/rails solid_objects:doctor` now prints its
+  report once. Before, the engine defined each Solid Objects rake task two
+  times, so the doctor ran twice and each check, warning, and fix hint showed
+  up twice. The checks, the messages, and the exit codes do not change.
 - Documentation only. The README now starts from an empty directory and pins
   the release: `rails new ticket_demo`, then
   `bundle add solid_objects --version "1.2.1"`, the install generator, the

@@ -42,10 +42,5 @@ module SolidObjects
 
       application.config.assets.precompile << "solid_objects/component_refresh.js"
     end
-
-    rake_tasks do
-      tasks_path = File.expand_path("../tasks", __dir__)
-      Dir[File.join(tasks_path, "**/*.rake")].sort.each { |task| load task }
-    end
   end
 end
