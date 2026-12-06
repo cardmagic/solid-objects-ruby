@@ -127,8 +127,14 @@ end
 ```
 
 The same `TicketSale.ref(...).hold(...)` call works from a console, a
-controller, a job, or anywhere else in the Rails app. In a second terminal,
-from the new application:
+controller, a job, or anywhere else in the Rails app. The direct call needs no
+worker; the reminder does. From the new application, start the runtime:
+
+```bash
+bundle exec solid_objects start
+```
+
+In a second terminal, from the new application:
 
 ```bash
 bin/rails console
@@ -150,15 +156,11 @@ Running the same holds again on the same database before the reminder runs
 returns `{"held" => false, "available" => 0}` for both buyers. A synchronous
 call returns the committed result as JSON data, so the keys are strings. The
 successful call stores the hold and its ten-minute reminder with the state
-change. The direct call needs no worker; the reminder does:
+change.
 
-```bash
-bundle exec solid_objects start
-```
-
-Stop that process before the deadline and restart it afterwards. The reminder
-is still in the Rails database and runs when the process returns. After the
-reminder runs, `sale.available` is `1`.
+Stop the runtime before the deadline and restart it afterwards. The reminder
+is still in the Rails database and runs when the runtime starts again. After
+the reminder runs, `sale.available` is `1`.
 
 ## Why this exists
 

@@ -11,6 +11,7 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
 
   ROOT = File.expand_path("../..", __dir__)
   ACTOR_PATH = File.join(ROOT, "examples/quickstart/app/actors/ticket_sale.rb")
+  INITIALIZER_TEMPLATE = File.join(ROOT, "lib/generators/solid_objects/templates/solid_objects.rb")
   GENERATED_POLICIES = %i[
     authorize_message
     authorize_query
@@ -97,10 +98,8 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes File.read(File.join(ROOT, "docs/operations.md")), "\n## Installing and upgrading\n"
   end
 
-  test "the installation section shows the warning that the doctor prints for the generated policies" do
-    GENERATED_POLICIES.each do |policy|
-      SolidObjects.configuration.public_send(:"#{policy}=", ->(**) { false })
-    end
+  test "the installation section shows the warning that the doctor prints for the generated initializer" do
+    load INITIALIZER_TEMPLATE
 
     warning = SolidObjects::Doctor.new.call.to_s.lines.map(&:chomp).find do |line|
       line.start_with?("WARN authorization:")
@@ -142,6 +141,9 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes ticket_hold, "```bash\nbin/rails console\n```"
     assert_includes ticket_hold, CONSOLE_SESSION
     assert_includes ticket_hold, "```bash\nbundle exec solid_objects start\n```"
+    assert_operator ticket_hold.index("bundle exec solid_objects start"), :<, ticket_hold.index("In a second terminal"),
+      "the console step asks for a second terminal before the runtime starts in the first one"
+    assert_operator ticket_hold.index("In a second terminal"), :<, ticket_hold.index("bin/rails console")
     refute_includes ticket_hold, "params.require"
     refute_includes ticket_hold, "current_user"
   end
@@ -160,7 +162,7 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     ticket_hold = prose("An expiring ticket hold")
 
     assert_includes ticket_hold, "ten-minute reminder"
-    assert_includes ticket_hold, "Stop that process before the deadline and restart it afterwards."
+    assert_includes ticket_hold, "Stop the runtime before the deadline and restart it afterwards."
     assert_includes ticket_hold, "After the reminder runs, `sale.available` is `1`."
   end
 
