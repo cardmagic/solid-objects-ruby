@@ -1,6 +1,6 @@
 # GoodJob concurrency controls and Solid Objects: ordered work for each customer in Rails
 
-GoodJob is a PostgreSQL-backed Active Job backend. Its concurrency controls limit how many jobs with the same label run at a time, but they do not guarantee first-in, first-out order. Solid Objects (the `solid_objects` gem) gives each customer one actor with an ordered mailbox, its own durable state, and reminders, in the SQL database that the app already uses. Use GoodJob when jobs are independent or order does not matter. Use Solid Objects when the updates for one customer must apply in the order they arrived, and each customer has state that a retry must keep.
+GoodJob is a PostgreSQL-backed Active Job backend. Its concurrency controls limit how many jobs with the same label run at a time, but they do not guarantee first-in, first-out order. Solid Objects (the `solid_objects` gem) gives each customer one actor with an ordered mailbox, its own durable state, and reminders, in the SQL database that the app already uses.
 
 Solid Objects is an independent project. It is not affiliated with GoodJob or Rails.
 
@@ -28,20 +28,6 @@ Not strictly. The GoodJob README says: "First-in-first-out job execution order i
 - After you migrate the `good_job_concurrency_claims` table, when a job that holds the key finishes, "the longest-waiting job is re-scheduled to run immediately rather than waiting for its backoff". The incremental backoff "remains as a fallback".
 - Each rule applies to the jobs that carry its label. A `good_job_concurrency_rule` "with `key:` and no `label:`" is deprecated and "will raise in GoodJob v5".
 - In Solid Objects, a second message for the same actor waits in the mailbox. Messages run in the order that the runtime stores them.
-
-## Choose GoodJob when
-
-- The jobs are independent.
-- You need a limit on jobs at a time for each label, and order does not matter.
-- The job keeps no state of its own between runs.
-- You need cron for the whole app, batches, or a job dashboard. Solid Objects has no batches and no app-wide cron. Its reminders can repeat with `every:` for one actor, and its dashboard shows actors, not jobs.
-
-## Choose Solid Objects when
-
-- The updates for one customer must apply in the order they arrived.
-- Each customer has state that the updates read and change, for example the last synced version.
-- A failed update must wait with backoff, keep its place in the order, and survive a restart.
-- You run MySQL or SQLite, or you want the same model on PostgreSQL.
 
 ## The same terms in each
 
@@ -221,8 +207,6 @@ How it works:
 - [Maintenance and continuity](../maintenance.md) tells you who maintains the project and how a release is made.
 - One first-party application with more than 100,000 users runs it in production. That is a count of users, not a measure of load.
 - The [benchmarks](../benchmarks.md) are development measurements. [Versioning](../versioning.md) states what version 1.0 does not claim.
-
-GoodJob is older and has more users. If that matters more than order for each customer, choose GoodJob and add a sequence check, as the [ordered jobs guide](../guides/ordered-jobs.md) shows.
 
 **Does it need another process?** Yes. `bundle exec solid_objects start` runs async messages, effects, and reminders. GoodJob in external mode also needs a process: `bundle exec good_job start`. While the Solid Objects process is down, pending work stays in SQL.
 
