@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The README now starts from an empty directory. The Installation section
+  creates an application with `rails new ticket_demo`, installs exactly
+  version 1.2.0 with `bundle add solid_objects --version "1.2.0"`, and shows
+  the authorization warning that the first `bin/rails solid_objects:doctor`
+  run prints. The ticket hold example now uses a `bin/rails console` session
+  that shows the results of the first run, and it tells you what
+  `sale.available` returns after the reminder runs.
+
 ## 1.2.0 - 2026-12-02
 
 - Drop six indexes that a unique index already covers and index
