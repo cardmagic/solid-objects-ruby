@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-05
+
 - Documentation only. The README, the agent guide, the category guide, the
   comparisons index, the race-conditions and ordered-jobs guides, and the Solid
   Queue and GoodJob comparison pages no longer carry "when to use" or "choose"
