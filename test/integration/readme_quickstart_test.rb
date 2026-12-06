@@ -22,6 +22,7 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   ].freeze
   DEMO_GRANTS = %i[authorize_message authorize_query].freeze
   FIT_CHECK = /when to use|use solid objects when|choose solid objects|choose when|good fit|bad fit/i
+  RACE_CLAIM = /\b(?:concurrent\w*|races?|racing)\b|at the same time/i
   DASHES = [ "–", "—" ].freeze
   CONSOLE_SESSION = <<~MARKDOWN
     ```ruby
@@ -155,7 +156,16 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes ticket_hold, "one after the other, so ada always gets the ticket"
     assert_includes ticket_hold, '`{"held" => false, "available" => 0}` for both buyers'
     assert_includes ticket_hold, "the keys are strings"
-    refute_match(/concurrent|race|at the same time/i, ticket_hold)
+    refute_match RACE_CLAIM, ticket_hold
+  end
+
+  test "the race pattern finds a concurrency claim and ignores names that contain race" do
+    [ "Concurrent calls commit one at a time.", "The buyers race.", "Two races", "calls at the same time" ].each do |text|
+      assert_match RACE_CLAIM, text
+    end
+    [ "grace does not get the ticket.", "a stack trace", "embrace the reminder" ].each do |text|
+      refute_match RACE_CLAIM, text
+    end
   end
 
   test "the ticket hold section describes the restart without a ten-minute wait" do
