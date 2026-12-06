@@ -56,9 +56,15 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     section(heading).gsub(/^```.*?^```$/m, "").squish
   end
 
+  # @rbs () -> String
+  def documented_console_session
+    section("An expiring ticket hold").scan(/^```ruby\n.*?^```$/m).find { |block| block.include?("TicketSale.ref(") } ||
+      flunk("README.md has no TicketSale console session")
+  end
+
   # @rbs () -> Array[untyped]
   def documented_results
-    CONSOLE_SESSION.scan(/^# => (.+)$/).flatten.map { |result| JSON.parse(result.gsub(" => ", ": ")) }
+    documented_console_session.scan(/^# => (.+)$/).flatten.map { |result| JSON.parse(result.gsub(" => ", ": ")) }
   end
 
   # @rbs (String) -> Array[String]
