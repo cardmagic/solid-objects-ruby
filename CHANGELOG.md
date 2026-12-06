@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Documentation only. The README now starts from an empty directory and pins
+  the release: `rails new ticket_demo`, then
+  `bundle add solid_objects --version "1.2.1"`, the install generator, the
+  migrations, and `bin/rails solid_objects:doctor`. It shows the warning that
+  the doctor prints for the generated deny-all policies. The expiring ticket
+  hold is now a `bin/rails console` session with the expected first-run
+  results, in place of a controller snippet that a new application does not
+  have. No runtime change.
+
 ## 1.2.1 - 2026-12-05
 
 - Documentation only. The README, the agent guide, the category guide, the
