@@ -56,8 +56,15 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     CONSOLE_SESSION.scan(/^# => (.+)$/).flatten.map { |result| JSON.parse(result.gsub(" => ", ": ")) }
   end
 
-  def github_anchor(heading)
-    heading.downcase.gsub(/[^\w\- ]/, "").tr(" ", "-")
+  def heading_anchors(markdown)
+    occurrences = {}
+    markdown.gsub(/^```.*?^```$/m, "").scan(/^\#{1,6} (.+)$/).flatten.map do |heading|
+      base = heading.downcase.gsub(/[^\p{Word}\- ]/, "").tr(" ", "-")
+      anchor = base
+      anchor = "#{base}-#{occurrences[base] += 1}" while occurrences.key?(anchor)
+      occurrences[anchor] = 0
+      anchor
+    end
   end
 
   test "the installation section starts from an empty directory and pins a released version" do
@@ -91,11 +98,14 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes installation, "`rails new` uses SQLite by default"
   end
 
-  test "the installation section sends older Rails applications to the upgrade guide" do
+  test "the installation section sends older Rails applications to the upgrade guide before the commands" do
     installation = prose("Installation")
+    upgrade_link = "[Installing and upgrading](docs/operations.md#installing-and-upgrading)"
 
     assert_includes installation, "A new Rails application resolves Rails 8.1.4 or newer, which works with the `json` gem."
-    assert_includes installation, "[Installing and upgrading](docs/operations.md#installing-and-upgrading)"
+    assert_includes installation, "If `rails --version` shows an older version, or for an older Rails application, read #{upgrade_link}"
+    assert_operator section("Installation").index(upgrade_link), :<, section("Installation").index("```bash\nrails new ticket_demo\n"),
+      "the reader runs the install commands before the Rails version caveat"
     assert_includes File.read(File.join(ROOT, "docs/operations.md")), "\n## Installing and upgrading\n"
   end
 
@@ -210,8 +220,24 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     end
   end
 
+  test "the anchor helper follows GitHub for Unicode, repeated, and fenced headings" do
+    markdown = <<~MARKDOWN
+      ## Café guide
+
+      ## Guides
+
+      ```markdown
+      ## Not a heading
+      ```
+
+      ### Guides
+    MARKDOWN
+
+    assert_equal [ "café-guide", "guides", "guides-1" ], heading_anchors(markdown)
+  end
+
   test "each Contents entry resolves to a README heading" do
-    anchors = readme.scan(/^## (.+)$/).flatten.map { |heading| github_anchor(heading) }
+    anchors = heading_anchors(readme)
     contents = section("Contents").scan(/^- \[[^\]]+\]\(#([^)]+)\)$/).flatten
 
     refute_empty contents

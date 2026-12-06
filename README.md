@@ -60,6 +60,12 @@ walkthrough also needs SQLite 3.35 or newer and the `rails` command. Coding
 agents should follow the [agent guide](docs/agents.md), which gives each step
 in order.
 
+`rails new` uses SQLite by default. A new Rails application resolves Rails
+8.1.4 or newer, which works with the `json` gem. If `rails --version` shows an
+older version, or for an older Rails application, read
+[Installing and upgrading](docs/operations.md#installing-and-upgrading)
+before you continue.
+
 From an empty directory:
 
 ```bash
@@ -71,15 +77,10 @@ bin/rails db:migrate
 bin/rails solid_objects:doctor
 ```
 
-`rails new` uses SQLite by default. The generator adds Solid Objects tables to
-that database. A new Rails application resolves Rails 8.1.4 or newer, which
-works with the `json` gem. For an older Rails application, read
-[Installing and upgrading](docs/operations.md#installing-and-upgrading)
-before you continue.
-
 The generator writes `config/initializers/solid_objects.rb` and copies the
-migrations. All authorization policies deny by default. The doctor reports
-this condition as a warning:
+migrations. The migrations add the Solid Objects tables to the SQLite database
+of the application. All authorization policies deny by default. The doctor
+reports this condition as a warning:
 
 ```text
 WARN authorization: all five policies denied a neutral context; review the generated initializer before use
