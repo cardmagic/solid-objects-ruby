@@ -24,7 +24,7 @@ actor's last finished turns. Each entry holds the key, the operation, and the
 original arguments. `retained_idempotency_keys` (default 64) and
 `retained_idempotency_keys_bytes` (default 16 KB) limit the list, and the actor
 drops its oldest entries first. After retention deletes a message row,
-`client.find_by(idempotency_key:)` reads this list to tell a pruned message
+`reference.find_by(idempotency_key:)` reads this list to tell a pruned message
 apart from a key that no caller sent.
 
 Deleting an instance is the actor-incarnation boundary. Foreign keys cascade
