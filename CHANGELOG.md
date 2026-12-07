@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Documentation and tests only. `docs/correctness.md` has a new recipe,
+  "Observe fencing with two supervisors on SQLite". Run
+  `bundle exec rake fencing` to see it. Two `solid_objects start` processes
+  share one SQLite file. The first process stops itself with `SIGSTOP` in its
+  first turn, so its lease renewal and heartbeat stop. The second process takes
+  over and completes every message. When the first process resumes, its late
+  commit raises `SolidObjects::LostActivation`, and the state and message rows
+  show one committed application of each message. The recipe names each
+  shortened setting, says that production values differ, and says that it
+  proves SQLite behavior only. Copy it to prove fencing for your own actors.
+  No runtime change.
 - A new Rails application can reach a checked, working actor without a file
   edit. After `bin/rails generate solid_objects:install` and
   `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
