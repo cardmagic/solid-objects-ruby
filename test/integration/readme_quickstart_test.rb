@@ -8,10 +8,25 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   ROOT = File.expand_path("../..", __dir__)
   FIT_CHECK = /when to use|use solid objects when|choose solid objects when/i
   CONTROLLER_HELPERS = /\bparams\b|\bcurrent_user\b|\brender\b/
+  DEMO_GENERATOR = "solid_objects:ticket_demo"
+  PINNED_RELEASE_NOTE = "The pinned release does not have the `solid_objects:ticket_demo` generator yet. " \
+    "The next release adds it. Until then, stop after `bin/rails db:migrate` and follow " \
+    "[An expiring ticket hold](#an-expiring-ticket-hold), which adds the actor and the grants by hand."
+  MISSING_GENERATOR_NOTE = "If `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`, the installed release does not have the demo generator yet."
 
   # @rbs () -> String
   def readme
     File.read(File.join(ROOT, "README.md"))
+  end
+
+  # @rbs () -> String
+  def pinned_version
+    installation[/bundle add solid_objects --version "([^"]+)"/, 1] || flunk("the installation does not pin a solid_objects version")
+  end
+
+  # @rbs () -> String
+  def pinned_and_older_releases
+    File.read(File.join(ROOT, "CHANGELOG.md"))[/^## #{Regexp.escape(pinned_version)} - .*/m].to_s
   end
 
   # @rbs (String) -> String
@@ -30,9 +45,8 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   end
 
   test "the installation starts from an empty directory and pins a released version" do
-    version = installation[/bundle add solid_objects --version "([^"]+)"/, 1]
+    version = pinned_version
 
-    refute_nil version, "the installation does not pin a solid_objects version"
     assert_match(/^## #{Regexp.escape(version)} - \d{4}-\d{2}-\d{2}$/, File.read(File.join(ROOT, "CHANGELOG.md")))
     assert_includes installation, <<~MARKDOWN
       ```bash
@@ -45,6 +59,22 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
       bin/rails solid_objects:ticket_demo
       ```
     MARKDOWN
+  end
+
+  test "the installation says that the pinned release lacks the demo generator exactly while it does" do
+    pinned_release_has_generator = pinned_and_older_releases.include?(DEMO_GENERATOR)
+    shows_note = installation.squish.include?(PINNED_RELEASE_NOTE)
+
+    assert_equal !pinned_release_has_generator, shows_note,
+      "the README pins #{pinned_version}; the note must be present only while that release lacks #{DEMO_GENERATOR}"
+  end
+
+  test "the agent guide and the quickstart recipe say what to do when the demo generator is missing" do
+    guide = File.read(File.join(ROOT, "docs/agents.md")).squish
+    recipe = File.read(File.join(ROOT, "examples/quickstart/README.md")).squish
+
+    assert_includes guide, "#{MISSING_GENERATOR_NOTE} Skip the two demo commands, and do steps 5 and 6 by hand."
+    assert_includes recipe, "#{MISSING_GENERATOR_NOTE} Skip this section, and do steps 3 and 4."
   end
 
   test "the installation names the demo-only files and how to remove the demo grants" do

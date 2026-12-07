@@ -86,6 +86,10 @@ the generated initializer still denies every policy. Delete
 `config/initializers/solid_objects_ticket_demo.rb` and every policy denies
 again.
 
+If `bin/rails generate solid_objects:ticket_demo` prints `Could not find
+generator`, the installed release does not have the demo generator yet. Skip
+this section, and do steps 3 and 4.
+
 Steps 3 and 4 show the same result by hand.
 
 ## 3. Grant only what the local demo needs
