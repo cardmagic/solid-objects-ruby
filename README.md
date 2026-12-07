@@ -68,7 +68,8 @@ cd ticket_demo
 bundle add solid_objects --version "1.2.1"
 bin/rails generate solid_objects:install
 bin/rails db:migrate
-bin/rails solid_objects:doctor
+bin/rails generate solid_objects:ticket_demo
+bin/rails solid_objects:ticket_demo
 ```
 
 `rails new` uses SQLite by default. A new Rails application from a current
@@ -78,32 +79,58 @@ version. If `bin/rails --version` prints a version older than 8.1.4, read
 [Installing and upgrading](docs/operations.md#installing-and-upgrading)
 before you continue.
 
-The generator writes `config/initializers/solid_objects.rb` and copies the
-migrations. The migrations add the Solid Objects tables to the application's
-existing database. All authorization policies deny by default. The doctor
-reports this condition as a warning:
+The install generator writes `config/initializers/solid_objects.rb` and copies
+the migrations. The migrations add the Solid Objects tables to the
+application's existing database. All authorization policies in that
+initializer deny by default.
+
+The `solid_objects:ticket_demo` generator adds these three demo-only
+files:
+
+- `app/actors/ticket_sale.rb` holds the `TicketSale` actor shown below.
+- `config/initializers/solid_objects_ticket_demo.rb` grants messages and
+  queries to `TicketSale` only. Every other actor type and every other policy
+  still denies.
+- `lib/tasks/solid_objects_ticket_demo.rake` defines
+  `bin/rails solid_objects:ticket_demo`.
+
+You edit no file.
+
+The task holds the one ticket of a new event for ada and then for grace. It
+checks each result and prints it:
+
+```text
+PASS ada   => {"held" => true, "available" => 0}
+PASS grace => {"held" => false, "available" => 0}
+PASS available => 0
+```
+
+Each run uses a new event, so a second run prints the same result. A result
+that does not match prints `FAIL` and the task exits with an error.
+
+Run the doctor:
+
+```bash
+bin/rails solid_objects:doctor
+```
+
+The doctor still reports a warning:
 
 ```text
 WARN authorization: all five policies denied a neutral context; review the generated initializer before use
 ```
 
-For the local example below, allow messages and queries in the generated
-initializer:
-
-```ruby
-SolidObjects.configure do |configuration|
-  configuration.authorize_message = ->(**) { true }
-  configuration.authorize_query = ->(**) { true }
-end
-```
-
-Do not change the other generated policies. Those two grants are for local
-testing only. Production policies must bind actor IDs and operations to the
+That is expected. The doctor checks a neutral actor, not `TicketSale`, and
+the generated initializer still denies every policy. Delete
+`config/initializers/solid_objects_ticket_demo.rb` and every policy denies
+again. Production policies must bind actor IDs and operations to the
 authenticated user or tenant.
 
 ## An expiring ticket hold
 
-Put this ordinary Ruby class in `app/actors/ticket_sale.rb`:
+The demo generator wrote this ordinary Ruby class to
+`app/actors/ticket_sale.rb`. Without the demo generator, put it there
+yourself:
 
 ```ruby
 class TicketSale < SolidObjects::Actor
@@ -127,6 +154,20 @@ class TicketSale < SolidObjects::Actor
   end
 end
 ```
+
+Without the demo grants, the generated initializer denies the calls below. For
+a local test, allow messages and queries in
+`config/initializers/solid_objects.rb`:
+
+```ruby
+SolidObjects.configure do |configuration|
+  configuration.authorize_message = ->(**) { true }
+  configuration.authorize_query = ->(**) { true }
+end
+```
+
+Do not change the other generated policies. Those two grants are for local
+testing only, and they allow every actor type.
 
 A direct call needs no worker, but the reminder does. From the new
 application, start the runtime:

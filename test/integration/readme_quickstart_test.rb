@@ -41,9 +41,37 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
       bundle add solid_objects --version "#{version}"
       bin/rails generate solid_objects:install
       bin/rails db:migrate
-      bin/rails solid_objects:doctor
+      bin/rails generate solid_objects:ticket_demo
+      bin/rails solid_objects:ticket_demo
       ```
     MARKDOWN
+  end
+
+  test "the installation names the demo-only files and how to remove the demo grants" do
+    prose = installation.squish
+
+    assert_includes prose, "You edit no file."
+    assert_includes prose, "`config/initializers/solid_objects_ticket_demo.rb` grants messages and queries to `TicketSale` only."
+    assert_includes prose, "Delete `config/initializers/solid_objects_ticket_demo.rb` and every policy denies again."
+    assert_includes prose, "Each run uses a new event, so a second run prints the same result."
+    assert_includes installation, "```bash\nbin/rails solid_objects:doctor\n```"
+  end
+
+  test "the agent guide installs with the demo generator before it asks for a policy" do
+    guide = File.read(File.join(ROOT, "docs/agents.md"))
+    install = guide[/^## 4\. Install\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 4. Install section")
+
+    assert_includes install, <<~MARKDOWN
+      ```bash
+      bundle add solid_objects
+      bin/rails generate solid_objects:install
+      bin/rails db:migrate
+      bin/rails generate solid_objects:ticket_demo
+      bin/rails solid_objects:ticket_demo
+      ```
+    MARKDOWN
+    assert_includes install.squish, "You edit no file."
+    refute_match FIT_CHECK, install
   end
 
   test "the installation names the first-run prerequisites and the older Rails caveat" do

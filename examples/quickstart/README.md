@@ -64,6 +64,30 @@ On SQLite, the doctor also warns that the runtime polls for work. SQLite has no
 notification channel, so a commit in one process cannot wake another process.
 The runtime finds the work at the next poll.
 
+## No-edit first run
+
+To reach a working actor without editing a file, run the demo generator and
+its task after step 2:
+
+```bash
+bin/rails generate solid_objects:ticket_demo
+bin/rails solid_objects:ticket_demo
+```
+
+The generator writes the actor from step 4 to `app/actors/ticket_sale.rb`. It
+writes demo-only grants for `TicketSale` messages and queries to
+`config/initializers/solid_objects_ticket_demo.rb`, and the task to
+`lib/tasks/solid_objects_ticket_demo.rake`. It does not change
+`config/initializers/solid_objects.rb`. The task holds the one ticket of a new
+event for ada and then for grace, checks each result, and prints `PASS` or
+`FAIL`. Each run uses a new event, so a second run prints the same result. The
+doctor still warns that all five policies denied a neutral context, because
+the generated initializer still denies every policy. Delete
+`config/initializers/solid_objects_ticket_demo.rb` and every policy denies
+again.
+
+Steps 3 and 4 show the same result by hand.
+
 ## 3. Grant only what the local demo needs
 
 The demo calls the actor and reads its state from a console. It needs the
@@ -227,22 +251,31 @@ steps:
    - the loaded gem files are in the temporary bundle path, not in the
      repository;
    - the installed gem file has the checksum of the built gem.
-6. It runs the install generator, the migrations, and the doctor. Then it
-   writes the actor and the two demo grants. It confirms that the other
-   policies stay denied.
-7. It starts `bundle exec solid_objects start`. Eight separate `bin/rails runner`
+6. It runs the install generator, the migrations, and the doctor. It confirms
+   that the doctor warns that all five policies denied a neutral context.
+7. It runs `bin/rails generate solid_objects:ticket_demo` and then
+   `bin/rails solid_objects:ticket_demo` two times. The check writes no file
+   in the application. It confirms that each run prints the three `PASS`
+   results on a new event, that the generated actor is the exact actor in
+   [`app/actors/ticket_sale.rb`](app/actors/ticket_sale.rb), that
+   `config/initializers/solid_objects.rb` did not change, and that the doctor
+   still warns. Then it deletes the demo grants and confirms that the
+   generated initializer denies a `TicketSale` call again.
+8. It writes the actor and the two demo grants of recipe steps 3 and 4 by hand. It
+   confirms that the other policies stay denied.
+9. It starts `bundle exec solid_objects start`. Eight separate `bin/rails runner`
    processes wait at a barrier and then hold the same event at the same time.
    The check confirms that exactly one buyer holds the only ticket and that the
    durable state agrees.
-8. It stops the runtime. One more process places a hold for a second event. That
+10. It stops the runtime. One more process places a hold for a second event. That
    process shifts its own clock back with `travel_to`, so the ten-minute
    reminder is due eight seconds later. The reminder scheduler compares due
    times with the database clock, so the runtime does not need a shifted
    clock.
-9. It waits until the reminder is past due and confirms that the hold is still
+11. It waits until the reminder is past due and confirms that the hold is still
    there while no runtime runs. Then it starts the runtime again and confirms
    that the reminder released the hold exactly once.
-10. It stops every child process and removes the temporary directory, also
+12. It stops every child process and removes the temporary directory, also
     when a step fails.
 
 The check needs network access for `rails new` and `bundle install`. It takes
