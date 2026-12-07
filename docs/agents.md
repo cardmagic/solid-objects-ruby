@@ -123,6 +123,9 @@ SolidObjects.configure do |configuration|
 end
 ```
 
+Demo only. These two grants allow every call to every actor type. Replace them
+with an actor-bound policy before the app accepts actor IDs from a caller.
+
 Keep `authorize_destroy`, `authorize_subscription`,
 `authorize_administration`, and `authorize_transmission` denied in a
 demonstration.
@@ -154,7 +157,10 @@ ShoppingCart.ref(Current.user.id.to_s).add_item(
 )
 ```
 
-[Authorization policies](authorization.md) lists each policy and its risk.
+A background job or a service needs a principal object too, not a service
+name. [A service or background-job policy](authorization.md#a-service-or-background-job-policy)
+shows one. [Authorization policies](authorization.md) lists each policy and its
+risk.
 
 ## 6. Define an actor
 

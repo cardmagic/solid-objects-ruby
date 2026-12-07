@@ -23,6 +23,17 @@
   supervisor resumes after a pause past its lease, its late commit raises
   `SolidObjects::LostActivation`. The recipe names each shortened setting and
   says that it proves SQLite behavior only. No runtime change.
+- `bin/rails generate solid_objects:install` now writes a commented
+  `authorize_message` and `authorize_query` example that binds `actor_type` and
+  `actor_id` to the principal object in `authorization_context`. All six
+  generated policies still deny. The authorization guide adds a policy for a
+  background job or a service caller: the job passes an application
+  `ServicePrincipal` that knows its tenant and its operations, and the policy
+  denies an account of another tenant, another actor type, an operation that the
+  principal did not get, a `nil` context, and a string context. The README, the
+  agent guide, and the quickstart recipe now label their allow-all grants as
+  demo only and say to replace them before the app accepts actor IDs from a
+  caller. No runtime change.
 - Documentation only. The README now starts from an empty directory and pins
   the release: `rails new ticket_demo`, then
   `bundle add solid_objects --version "1.2.1"`, the install generator, the
