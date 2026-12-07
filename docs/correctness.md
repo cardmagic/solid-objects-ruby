@@ -89,10 +89,16 @@ seconds. Production values differ. Do not copy these values to production.
 | --- | ---: | ---: | --- |
 | `lease_duration` | 2 seconds | 30 seconds | The pause outlives the lease quickly. |
 | `lease_renewal_interval` | 0.25 seconds | 10 seconds | Renewal must stay below the lease duration. |
-| `process_heartbeat_interval` | 0.25 seconds | 15 seconds | The paused process becomes stale quickly. |
-| `process_alive_threshold` | 2 seconds | 60 seconds | The second process can clean up the paused process soon. |
+| `process_heartbeat_interval` | 0.25 seconds | 15 seconds | The heartbeat stays well inside the alive threshold. |
+| `process_alive_threshold` | 2 seconds | 60 seconds | It equals the lease duration, so process cleanup cannot free the actor before the lease expires. |
 | SQLite `timeout` in `database.yml` | 500 ms | 5000 ms in a Rails app | A writer stops its wait for the file lock and retries long before its own lease can expire. |
 | `--workers`, `--effect-workers`, `--broadcast-workers`, `--reminder-schedulers` | 1, 0, 0, 0 | 1, 1, 1, 1 | Fewer threads can hold the SQLite write lock when `SIGSTOP` arrives. |
+
+The takeover depends on lease expiry only. The second process takes the
+actor when `activation_expires_at` is in the past. `dead_process_cleanup_interval`
+keeps its 60-second default, so the recipe does not wait for process cleanup.
+The heartbeat settings only keep process records consistent with the short
+lease.
 
 The test has no fixed sleep. Each step waits up to 20 seconds for a condition
 that it can see, and a failure prints the log of each process. A run takes
