@@ -1,0 +1,69 @@
+# Generated from lib/solid_objects/commit_action_enqueue_warning.rb with RBS::Inline
+
+module SolidObjects
+  module CommitActionEnqueueWarning
+    STORAGE_KEY: ::Symbol
+
+    ENQUEUE_EVENTS: ::Regexp
+
+    STATEMENT_EVENT: ::String
+
+    class Watch
+      @commit_action_name: String
+
+      @connection: untyped
+
+      @turn_writes: Integer
+
+      @enqueue_starts: Array[Integer]
+
+      attr_reader commit_action_name: untyped
+
+      # @rbs (commit_action_name: String, connection: untyped) -> void
+      def initialize: (commit_action_name: String, connection: untyped) -> void
+
+      # @rbs () -> void
+      def start_enqueue: () -> void
+
+      # @rbs () -> bool
+      def finish_enqueue_outside_turn?: () -> bool
+
+      # @rbs (Hash[Symbol, untyped]) -> void
+      def record_statement: (Hash[Symbol, untyped]) -> void
+    end
+
+    module EnqueueListener
+      # @rbs (String, String, Hash[Symbol, untyped]) -> void
+      def self.start: (String, String, Hash[Symbol, untyped]) -> void
+
+      # @rbs (String, String, Hash[Symbol, untyped]) -> void
+      def self.finish: (String, String, Hash[Symbol, untyped]) -> void
+    end
+
+    module StatementListener
+      # @rbs (String, String, Hash[Symbol, untyped]) -> void
+      def self.start: (String, String, Hash[Symbol, untyped]) -> void
+
+      # @rbs (String, String, Hash[Symbol, untyped]) -> void
+      def self.finish: (String, String, Hash[Symbol, untyped]) -> void
+    end
+
+    # @rbs (commit_action_name: String, connection: untyped) { () -> untyped } -> untyped
+    def self.watch: (commit_action_name: String, connection: untyped) { () -> untyped } -> untyped
+
+    # @rbs () -> Watch?
+    def self.current: () -> Watch?
+
+    # @rbs (commit_action_name: String, job_class: Class) -> void
+    def self.report: (commit_action_name: String, job_class: Class) -> void
+
+    # @rbs () -> void
+    def self.reset!: () -> void
+
+    # @rbs () -> void
+    private def self.install: () -> void
+
+    # @rbs (Array[String?]) -> bool
+    private def self.first_report?: (Array[String?]) -> bool
+  end
+end

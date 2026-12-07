@@ -226,7 +226,9 @@ module SolidObjects
         activation_generation: activation.lease.generation
       }
       SolidObjects.instrument(:"commit_action.started", **payload)
-      handler.call(intent.arguments, context).tap do
+      CommitActionEnqueueWarning.watch(commit_action_name: intent.name, connection: Record.connection) do
+        handler.call(intent.arguments, context)
+      end.tap do
         SolidObjects.instrument(:"commit_action.completed", **payload)
       end
     rescue => error

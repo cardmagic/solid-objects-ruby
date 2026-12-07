@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- A commit action that calls `SomeJob.perform_later` now logs a warning
+  through `SolidObjects.configuration.logger` when the queue does not write the
+  job through the turn's database connection. Rails 8 configures Solid Queue on
+  a separate database by default, so that job row commits or rolls back on its
+  own. The warning names the commit action and the job class, and it appears
+  once for each pair in a process. The turn and the enqueue do not change. Use
+  `emit` with an idempotent effect consumer for that work. The architecture,
+  security, and transactional outbox pages now name Active Job in the
+  commit-action limit.
 - In a Rails application, `bin/rails solid_objects:doctor` now prints its
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint

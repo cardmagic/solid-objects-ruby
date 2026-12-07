@@ -70,6 +70,7 @@ require "solid_objects/effect_payload"
 require "solid_objects/effect_recovery_coordinator"
 require "solid_objects/process_heartbeat"
 require "solid_objects/commit_action_registry"
+require "solid_objects/commit_action_enqueue_warning"
 require "solid_objects/observer_registry"
 require "solid_objects/lease"
 require "solid_objects/lease_renewer"
@@ -212,6 +213,7 @@ module SolidObjects
       @caller_process = nil
       @effect_registry = EffectRegistry.new
       @commit_action_registry = CommitActionRegistry.new
+      CommitActionEnqueueWarning.reset!
       @observer_registry&.clear
       @observer_registry = ObserverRegistry.new
       @dead_letters = nil
