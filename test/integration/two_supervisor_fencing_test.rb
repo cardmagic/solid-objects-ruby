@@ -59,6 +59,8 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
         assert_equal messages.map { |message| message.fetch("id") },
           events(second, "solid_objects.message.completed").map { |event| event.fetch("message_id") }.sort,
           "the second supervisor completed each message once"
+        assert_empty supervisors.flat_map { |supervisor| events(supervisor, "solid_objects.process.pruned") },
+          "the takeover came from lease expiry, so no supervisor pruned the paused process"
       ensure
         supervisors.each { |supervisor| terminate(supervisor) }
       end
