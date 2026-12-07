@@ -53,8 +53,9 @@ SolidObjects.configure do |configuration|
   # a service name alone lets that caller act on every actor. Bind actor_type
   # and actor_id to the principal that each call passes as
   # authorization_context. With the ServicePrincipal class from
-  # docs/authorization.md, a job or a service sends only the operations that it
-  # was given, and only to an account that its tenant owns:
+  # https://github.com/cardmagic/solid-objects-ruby/blob/main/docs/authorization.md#a-service-or-background-job-policy
+  # a job or a service sends only the operations that it was given, and only to
+  # an account that its tenant owns:
   #
   # service_policy = lambda do |actor_type:, actor_id:, operation:, authorization_context:, **|
   #   principal = authorization_context

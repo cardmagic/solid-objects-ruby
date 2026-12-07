@@ -7,6 +7,6 @@ class CloseStatementJob < ApplicationJob
       operations: [ "close_statement" ]
     )
 
-    LedgerAccount.ref(account_id).close_statement(authorization_context: principal)
+    LedgerAccount.ref(account_id).sync(authorization_context: principal).close_statement
   end
 end

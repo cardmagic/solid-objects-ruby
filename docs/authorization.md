@@ -183,7 +183,8 @@ SolidObjects.configure do |configuration|
 end
 ```
 
-The job makes the principal from the tenant and passes it on the call:
+The job makes the principal from the tenant and passes it with
+`sync(authorization_context:)`:
 
 ```ruby
 class CloseStatementJob < ApplicationJob
@@ -193,7 +194,7 @@ class CloseStatementJob < ApplicationJob
       operations: [ "close_statement" ]
     )
 
-    LedgerAccount.ref(account_id).close_statement(authorization_context: principal)
+    LedgerAccount.ref(account_id).sync(authorization_context: principal).close_statement
   end
 end
 ```
@@ -217,13 +218,18 @@ tenant owns the account, the policy denies the call, and the call raises
 principal = ServicePrincipal.new(tenant: Tenant.find(1), operations: [ "close_statement" ])
 other_account_id = Tenant.find(2).accounts.first.id.to_s
 
-LedgerAccount.ref(other_account_id).close_statement(authorization_context: principal)
+LedgerAccount.ref(other_account_id).sync(authorization_context: principal).close_statement
 # raises SolidObjects::Unauthorized
 ```
 
 The policy also denies a `nil` context, a string context such as
 `"close_statement_job"`, a different actor type, and an operation that the
 principal did not get.
+
+This policy replaces the generated `authorize_message` and `authorize_query`,
+so it denies every user. When users call actors too, write one policy that
+sends a `ServicePrincipal` context to `service_policy` and every other context
+to the user policy.
 
 ## Server-side-only pilots
 
