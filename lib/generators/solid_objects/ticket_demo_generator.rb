@@ -5,7 +5,7 @@ require "rails/generators"
 module SolidObjects
   module Generators
     class TicketDemoGenerator < Rails::Generators::Base
-      ACTOR_SOURCE = File.expand_path("../../../examples/quickstart/app/actors/ticket_sale.rb", __dir__)
+      ACTOR_SOURCE = File.expand_path("../../../examples/quickstart/app/actors/ticket_sale.rb", __dir__) #: String
 
       source_root File.expand_path("templates", __dir__)
 

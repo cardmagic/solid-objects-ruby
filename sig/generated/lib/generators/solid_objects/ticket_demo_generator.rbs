@@ -3,7 +3,7 @@
 module SolidObjects
   module Generators
     class TicketDemoGenerator < Rails::Generators::Base
-      ACTOR_SOURCE: untyped
+      ACTOR_SOURCE: String
 
       # @rbs () -> void
       def copy_actor: () -> void

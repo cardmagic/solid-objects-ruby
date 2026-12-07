@@ -219,7 +219,7 @@ class QuickstartSmoke
     prove("the doctor warns that every policy denies by default") { doctor.include?(DENY_ALL_WARNING) }
   end
 
-  # @rbs (String) -> Hash[Symbol, untyped]
+  # @rbs (String) -> { runs: Integer, events: Array[String?] }
   def prove_first_run_without_edits(actor_source)
     initializer = File.read(File.join(@application_path, INITIALIZER))
     run_in_application("generate-ticket-demo", RbConfig.ruby, "bin/rails", "generate", "solid_objects:ticket_demo")
