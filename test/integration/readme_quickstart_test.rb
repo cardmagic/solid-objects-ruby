@@ -8,10 +8,26 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   ROOT = File.expand_path("../..", __dir__)
   FIT_CHECK = /when to use|use solid objects when|choose solid objects when/i
   CONTROLLER_HELPERS = /\bparams\b|\bcurrent_user\b|\brender\b/
+  DEMO_GENERATOR = "solid_objects:ticket_demo"
+  PINNED_RELEASE_NOTE = "The commands below pin a release that does not have the `solid_objects:ticket_demo` generator yet. " \
+    "The next release adds it. Until then, `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`. " \
+    "Stop after `bin/rails db:migrate` and follow [An expiring ticket hold](#an-expiring-ticket-hold), " \
+    "which adds the actor and the grants by hand."
+  MISSING_GENERATOR_NOTE = "If `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`, the installed release does not have the demo generator yet."
 
   # @rbs () -> String
   def readme
     File.read(File.join(ROOT, "README.md"))
+  end
+
+  # @rbs () -> String
+  def pinned_version
+    installation[/bundle add solid_objects --version "([^"]+)"/, 1] || flunk("the installation does not pin a solid_objects version")
+  end
+
+  # @rbs () -> String
+  def pinned_and_older_releases
+    File.read(File.join(ROOT, "CHANGELOG.md"))[/^## #{Regexp.escape(pinned_version)} - .*/m].to_s
   end
 
   # @rbs (String) -> String
@@ -30,9 +46,8 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   end
 
   test "the installation starts from an empty directory and pins a released version" do
-    version = installation[/bundle add solid_objects --version "([^"]+)"/, 1]
+    version = pinned_version
 
-    refute_nil version, "the installation does not pin a solid_objects version"
     assert_match(/^## #{Regexp.escape(version)} - \d{4}-\d{2}-\d{2}$/, File.read(File.join(ROOT, "CHANGELOG.md")))
     assert_includes installation, <<~MARKDOWN
       ```bash
@@ -41,9 +56,65 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
       bundle add solid_objects --version "#{version}"
       bin/rails generate solid_objects:install
       bin/rails db:migrate
-      bin/rails solid_objects:doctor
+      bin/rails generate solid_objects:ticket_demo
+      bin/rails solid_objects:ticket_demo
       ```
     MARKDOWN
+  end
+
+  test "the installation says that the pinned release lacks the demo generator exactly while it does" do
+    prose = installation.squish
+    pinned_release_has_generator = pinned_and_older_releases.include?(DEMO_GENERATOR)
+    note_position = prose.index(PINNED_RELEASE_NOTE)
+
+    assert_equal !pinned_release_has_generator, !note_position.nil?,
+      "the README pins #{pinned_version}; the note must be present only while that release lacks #{DEMO_GENERATOR}"
+    return if note_position.nil?
+
+    assert_operator note_position, :<, prose.index("```bash rails new ticket_demo").to_i,
+      "the note must come before the commands that it qualifies"
+  end
+
+  test "the agent guide and the quickstart recipe say what to do when the demo generator is missing" do
+    guide = File.read(File.join(ROOT, "docs/agents.md")).squish
+    recipe = File.read(File.join(ROOT, "examples/quickstart/README.md")).squish
+
+    assert_includes guide, "#{MISSING_GENERATOR_NOTE} Skip the two demo commands, and do steps 5 and 6 by hand."
+    assert_includes recipe, "#{MISSING_GENERATOR_NOTE} Skip this section, and do steps 3 and 4."
+  end
+
+  test "the installation names the demo-only files and how to remove the demo grants" do
+    prose = installation.squish
+
+    assert_includes prose, "You edit no file."
+    assert_includes prose, "`config/initializers/solid_objects_ticket_demo.rb` grants messages and queries to `TicketSale` only."
+    assert_includes prose, "Delete `config/initializers/solid_objects_ticket_demo.rb` and every policy denies again."
+    assert_includes prose, "Each run uses a new event, so a second run prints the same result."
+    assert_includes installation, "```bash\nbin/rails solid_objects:doctor\n```"
+  end
+
+  test "the roadmap lists the ticket demo generator and what the quickstart check covers" do
+    roadmap = File.read(File.join(ROOT, "docs/roadmap.md")).squish
+
+    assert_includes roadmap, "`solid_objects:ticket_demo` generator"
+    assert_includes roadmap, "`bundle exec rake quickstart` runs the generator once and then the task two times"
+  end
+
+  test "the agent guide installs with the demo generator before it asks for a policy" do
+    guide = File.read(File.join(ROOT, "docs/agents.md"))
+    install = guide[/^## 4\. Install\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 4. Install section")
+
+    assert_includes install, <<~MARKDOWN
+      ```bash
+      bundle add solid_objects
+      bin/rails generate solid_objects:install
+      bin/rails db:migrate
+      bin/rails generate solid_objects:ticket_demo
+      bin/rails solid_objects:ticket_demo
+      ```
+    MARKDOWN
+    assert_includes install.squish, "You edit no file."
+    refute_match FIT_CHECK, install
   end
 
   test "the installation names the first-run prerequisites and the older Rails caveat" do

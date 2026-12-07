@@ -1,0 +1,21 @@
+# Generated from lib/generators/solid_objects/ticket_demo_generator.rb with RBS::Inline
+
+module SolidObjects
+  module Generators
+    class TicketDemoGenerator < Rails::Generators::Base
+      ACTOR_SOURCE: String
+
+      # @rbs () -> void
+      def copy_actor: () -> void
+
+      # @rbs () -> void
+      def copy_demo_grants: () -> void
+
+      # @rbs () -> void
+      def copy_demo_task: () -> void
+
+      # @rbs () -> void
+      def show_next_step: () -> void
+    end
+  end
+end

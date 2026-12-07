@@ -43,12 +43,51 @@ Solid Cable. It is not affiliated with Cloudflare.
 bundle add solid_objects
 bin/rails generate solid_objects:install
 bin/rails db:migrate
+bin/rails generate solid_objects:ticket_demo
+bin/rails solid_objects:ticket_demo
+```
+
+If `bin/rails generate solid_objects:ticket_demo` prints `Could not find
+generator`, the installed release does not have the demo generator yet. Skip
+the two demo commands, and do steps 5 and 6 by hand.
+
+The install generator adds an initializer and copies migrations into the
+application. The `solid_objects:ticket_demo` generator adds these three demo-only
+files:
+
+- `app/actors/ticket_sale.rb` holds the `TicketSale` actor from step 6.
+- `config/initializers/solid_objects_ticket_demo.rb` grants messages and
+  queries to `TicketSale` only. Every other actor type and every other policy
+  still denies.
+- `lib/tasks/solid_objects_ticket_demo.rake` defines
+  `bin/rails solid_objects:ticket_demo`.
+
+You edit no file.
+
+The task holds the one ticket of a new event for two buyers. It checks each
+result and prints it:
+
+```text
+PASS ada   => {"held" => true, "available" => 0}
+PASS grace => {"held" => false, "available" => 0}
+PASS available => 0
+```
+
+Each run uses a new event, so a second run prints the same result. A result
+that does not match prints `FAIL` and the task exits with an error.
+
+Then run the doctor:
+
+```bash
 bin/rails solid_objects:doctor
 ```
 
-The generator adds an initializer and copies migrations into the application.
 The doctor checks the `json` gem, the configuration, the tables, and one real
-actor round trip.
+actor round trip. It still warns that all five policies denied a neutral
+context. That is expected: the doctor checks a neutral actor, not `TicketSale`,
+and the generated initializer still denies every policy. Delete
+`config/initializers/solid_objects_ticket_demo.rb` before real use. Without
+it, every policy denies again.
 
 Install the current release. `bundle add solid_objects` selects it. Do not use
 an API that you remember from a 0.x release; the API changed between 0.x
@@ -56,7 +95,8 @@ releases. From version 1.0, the public API follows
 [semantic versioning](versioning.md). The current version is on
 <https://rubygems.org/gems/solid_objects>.
 
-The generated policies deny every call. Do step 5 before you call an actor.
+Except for the demo grants, the generated policies deny every call. Do step 5
+before you call your own actor.
 
 The `json` gem 3.x works only with Active Support 8.1.4 or newer. On Rails
 7.1, 7.2, 8.0, or 8.1 before 8.1.4, pin `gem "json", "~> 2"` in the
@@ -73,7 +113,8 @@ Every policy in the generated initializer denies by default. A new
 installation answers no actor call until you write a policy. Do not remove
 this behavior.
 
-For a local demonstration only, grant messages and queries:
+The demo generator in step 4 grants `TicketSale` only. Without the demo
+generator, for a local demonstration only, grant messages and queries:
 
 ```ruby
 SolidObjects.configure do |configuration|
@@ -117,7 +158,8 @@ ShoppingCart.ref(Current.user.id.to_s).add_item(
 
 ## 6. Define an actor
 
-Put actors in `app/actors/`. This actor is the example from the README:
+Put actors in `app/actors/`. This actor is the example from the README. The
+demo generator in step 4 writes it:
 
 ```ruby
 class TicketSale < SolidObjects::Actor

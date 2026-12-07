@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- A new Rails application can reach a checked, working actor without a file
+  edit. After `bin/rails generate solid_objects:install` and
+  `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
+  and then `bin/rails solid_objects:ticket_demo`. The generator adds the README
+  `TicketSale` actor, demo-only grants for `TicketSale` messages and queries in
+  `config/initializers/solid_objects_ticket_demo.rb`, and the task. The task
+  holds the one ticket of a new event for two buyers and prints `PASS` or
+  `FAIL` for each checked result. Each run uses a new event, so a second run
+  prints the same result. A plain `solid_objects:install` still writes
+  policies that all deny, and deleting the demo grants file denies
+  `TicketSale` again. The README and the agent guide start with this path.
 - In a Rails application, `bin/rails solid_objects:doctor` now prints its
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint
