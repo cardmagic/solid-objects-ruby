@@ -64,6 +64,27 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
     end
   end
 
+  test "cleanup stops a supervisor that is still paused without the full shutdown wait" do
+    Dir.mktmpdir("solid_objects_fencing_cleanup_") do |directory|
+      log_path = File.join(directory, "paused.log")
+      pid = Process.spawn(
+        Gem.ruby, "-e", 'trap("TERM") { exit }; Process.kill("STOP", Process.pid); sleep',
+        out: [ log_path, "w" ], err: [ :child, :out ]
+      )
+      paused = { name: "paused", pid:, events: File.join(directory, "paused.events"), log: log_path, status: nil, stopped: false }
+      begin
+        wait_until("the child did not stop itself", [ paused ]) { stopped?(paused) }
+
+        started_at = monotonic_now
+        assert stop(paused), "a paused supervisor did not stop cleanly after SIGCONT and SIGTERM"
+        assert_operator monotonic_now - started_at, :<, SHUTDOWN_SECONDS / 3.0,
+          "cleanup waited the full shutdown period for a paused supervisor that had already exited"
+      ensure
+        terminate(paused)
+      end
+    end
+  end
+
   private
 
   def environment(database)
@@ -143,7 +164,7 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
   def stop(supervisor)
     return supervisor.fetch(:status).success? if supervisor.fetch(:status)
 
-    Process.kill("CONT", supervisor.fetch(:pid))
+    resume(supervisor)
     Process.kill("TERM", supervisor.fetch(:pid))
     deadline = monotonic_now + SHUTDOWN_SECONDS
     sleep 0.05 until exited?(supervisor) || monotonic_now > deadline
