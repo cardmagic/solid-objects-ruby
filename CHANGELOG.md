@@ -16,6 +16,13 @@
   hold is now a `bin/rails console` session with the expected first-run
   results, in place of a controller snippet that a new application does not
   have. No runtime change.
+- Documentation only. `docs/database-schema.md` now lists all twelve tables
+  that the migrations install. It adds sections for `effect_recoveries`,
+  `redrives`, and `administration_events`. It describes
+  `instances.completed_idempotency_keys`, `reminders.last_run_at`, and
+  `reminders.error_class`. It names the `latest`, `all`, and `skip` missed-work
+  policies. The cascading destruction section names each actor-owned table and
+  the three tables that are not actor-owned. No runtime change.
 
 ## 1.2.1 - 2026-12-05
 
