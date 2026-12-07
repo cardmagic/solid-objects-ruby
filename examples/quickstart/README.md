@@ -110,13 +110,15 @@ configuration.authorize_message = ->(**) { true }
 configuration.authorize_query = ->(**) { true }
 ```
 
+Demo only. These two grants let any caller send any message to any actor and
+read any actor state. Replace them before the app accepts actor IDs from a
+caller.
+
 Do not change `authorize_destroy`, `authorize_subscription`,
 `authorize_administration`, or `authorize_transmission`. They stay denied.
 
-These two grants are for a local demo only. They let any caller send any
-message to any actor and read any actor state. A production policy must bind
-the actor type, the actor ID, and the operation to the authenticated user or
-tenant. Pass that principal at each call site:
+A production policy must bind the actor type, the actor ID, and the operation
+to the authenticated user or tenant. Pass that principal at each call site:
 
 ```ruby
 TicketSale.ref(event.id.to_s).hold(
