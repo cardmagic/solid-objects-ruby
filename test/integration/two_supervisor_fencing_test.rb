@@ -66,7 +66,7 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
 
   private
 
-  def environment(directory, database)
+  def environment(database)
     {
       "BUNDLE_GEMFILE" => bundle_gemfile,
       "RAILS_ENV" => "test",
@@ -78,7 +78,7 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
   def enqueue(directory, database)
     log_path = File.join(directory, "enqueue.log")
     pid = Process.spawn(
-      environment(directory, database),
+      environment(database),
       Gem.ruby, "enqueue_fencing_counter.rb", ACTOR_ID, MESSAGE_COUNT.to_s,
       chdir: DUMMY_ROOT, out: [ log_path, "w" ], err: [ :child, :out ]
     )
@@ -89,7 +89,7 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
   def start_supervisor(directory, database, name, pause:)
     events_path = File.join(directory, "#{name}.events")
     log_path = File.join(directory, "#{name}.log")
-    supervisor_environment = environment(directory, database).merge(
+    supervisor_environment = environment(database).merge(
       "SOLID_OBJECTS_FENCING_EVENTS" => events_path,
       "SOLID_OBJECTS_FENCING_PAUSE" => pause ? "1" : nil
     )

@@ -106,15 +106,21 @@ does not prove the same timing on PostgreSQL or MySQL. It does not prove
 exactly-once execution. The paused handler ran its Ruby code, so message 1 ran
 two times and committed one time.
 
-To copy the recipe into an application, copy the test and
-`fencing_supervisor.rb`. Then make these changes:
+To copy the recipe into an application, copy the test,
+`fencing_supervisor.rb`, and `enqueue_fencing_counter.rb`. Then make these
+changes:
 
-- Change the `require_relative` in `fencing_supervisor.rb` to load your
+- Change the `require_relative` in both scripts to load your
   `config/environment.rb`.
 - Set `DUMMY_ROOT` in the test to your application root.
+- Replace `bundle_gemfile` in the test with the path of your `Gemfile`. That
+  helper is private to this repository's `test/test_helper.rb`.
+- Make your test `database.yml` read the database path from
+  `SOLID_OBJECTS_DUMMY_DATABASE` and `timeout` from
+  `SOLID_OBJECTS_DUMMY_BUSY_TIMEOUT`, as `test/dummy/config/database.yml`
+  does. Without that, the processes do not use the temporary SQLite file.
 - Use one of your actors and its expected state in place of
   `FencingCounterActor`.
-- Set `timeout` in the test database configuration.
 - Run your migrations in place of `SolidObjects::SchemaBootstrap`. The
   enqueue script uses that helper, but it is not public API.
 
