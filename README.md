@@ -60,6 +60,13 @@ walkthrough also needs SQLite 3.35 or newer and the `rails` command. Coding
 agents should follow the [agent guide](docs/agents.md), which gives each step
 in order.
 
+The commands below pin a release that does not have the
+`solid_objects:ticket_demo` generator yet. The next release adds it. Until
+then, `bin/rails generate solid_objects:ticket_demo` prints `Could not find
+generator`. Stop after `bin/rails db:migrate` and follow
+[An expiring ticket hold](#an-expiring-ticket-hold), which adds the actor and
+the grants by hand.
+
 From an empty directory:
 
 ```bash
@@ -71,11 +78,6 @@ bin/rails db:migrate
 bin/rails generate solid_objects:ticket_demo
 bin/rails solid_objects:ticket_demo
 ```
-
-The pinned release does not have the `solid_objects:ticket_demo` generator
-yet. The next release adds it. Until then, stop after `bin/rails db:migrate`
-and follow [An expiring ticket hold](#an-expiring-ticket-hold), which adds the
-actor and the grants by hand.
 
 `rails new` uses SQLite by default. A new Rails application from a current
 `rails` command resolves Rails 8.1.4 or newer, which works with the `json`

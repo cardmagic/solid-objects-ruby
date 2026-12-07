@@ -9,9 +9,10 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   FIT_CHECK = /when to use|use solid objects when|choose solid objects when/i
   CONTROLLER_HELPERS = /\bparams\b|\bcurrent_user\b|\brender\b/
   DEMO_GENERATOR = "solid_objects:ticket_demo"
-  PINNED_RELEASE_NOTE = "The pinned release does not have the `solid_objects:ticket_demo` generator yet. " \
-    "The next release adds it. Until then, stop after `bin/rails db:migrate` and follow " \
-    "[An expiring ticket hold](#an-expiring-ticket-hold), which adds the actor and the grants by hand."
+  PINNED_RELEASE_NOTE = "The commands below pin a release that does not have the `solid_objects:ticket_demo` generator yet. " \
+    "The next release adds it. Until then, `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`. " \
+    "Stop after `bin/rails db:migrate` and follow [An expiring ticket hold](#an-expiring-ticket-hold), " \
+    "which adds the actor and the grants by hand."
   MISSING_GENERATOR_NOTE = "If `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`, the installed release does not have the demo generator yet."
 
   # @rbs () -> String
@@ -62,11 +63,16 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
   end
 
   test "the installation says that the pinned release lacks the demo generator exactly while it does" do
+    prose = installation.squish
     pinned_release_has_generator = pinned_and_older_releases.include?(DEMO_GENERATOR)
-    shows_note = installation.squish.include?(PINNED_RELEASE_NOTE)
+    note_position = prose.index(PINNED_RELEASE_NOTE)
 
-    assert_equal !pinned_release_has_generator, shows_note,
+    assert_equal !pinned_release_has_generator, !note_position.nil?,
       "the README pins #{pinned_version}; the note must be present only while that release lacks #{DEMO_GENERATOR}"
+    return if note_position.nil?
+
+    assert_operator note_position, :<, prose.index("```bash rails new ticket_demo").to_i,
+      "the note must come before the commands that it qualifies"
   end
 
   test "the agent guide and the quickstart recipe say what to do when the demo generator is missing" do
