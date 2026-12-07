@@ -11,6 +11,7 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
   MESSAGE_COUNT = 3
   WAIT_SECONDS = 20
   SHUTDOWN_SECONDS = 15
+  PAUSE_IN_FIRST_TURN = { "SOLID_OBJECTS_FENCING_PAUSE" => "1" }.freeze
 
   test "a supervisor paused past its lease cannot commit after a second supervisor takes over" do
     Dir.mktmpdir("solid_objects_fencing_") do |directory|
@@ -19,11 +20,11 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
       begin
         enqueue(directory, database)
 
-        first = start_supervisor(directory, database, "first", pause: true)
+        first = start_supervisor(directory, database, "first", extra_environment: PAUSE_IN_FIRST_TURN)
         supervisors << first
         wait_until("the first supervisor did not stop itself in its first turn", supervisors) { stopped?(first) }
 
-        second = start_supervisor(directory, database, "second", pause: false)
+        second = start_supervisor(directory, database, "second")
         supervisors << second
         wait_until("the second supervisor did not complete every message", supervisors) do
           completed_message_count(database) == MESSAGE_COUNT
@@ -107,12 +108,12 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
     assert status.success?, File.read(log_path)
   end
 
-  def start_supervisor(directory, database, name, pause:)
+  def start_supervisor(directory, database, name, extra_environment: {})
     events_path = File.join(directory, "#{name}.events")
     log_path = File.join(directory, "#{name}.log")
     supervisor_environment = environment(database).merge(
-      "SOLID_OBJECTS_FENCING_EVENTS" => events_path,
-      "SOLID_OBJECTS_FENCING_PAUSE" => pause ? "1" : nil
+      { "SOLID_OBJECTS_FENCING_EVENTS" => events_path, "SOLID_OBJECTS_FENCING_PAUSE" => nil },
+      extra_environment
     )
     pid = Process.spawn(
       supervisor_environment,
