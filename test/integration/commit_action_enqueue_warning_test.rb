@@ -7,10 +7,6 @@ require "tmpdir"
 
 ActiveJob::Base.logger = Logger.new(nil)
 
-ActiveRecord::Base.connection.create_table(:commit_action_shared_queue_rows, if_not_exists: true) do |table|
-  table.string :job_class, null: false
-end
-
 class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
   class QueueDatabaseRecord < ActiveRecord::Base
     self.abstract_class = true
@@ -61,6 +57,16 @@ class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
 
   class SharedQueueJob < ActiveJob::Base
     self.queue_adapter = TableQueueAdapter.new(SharedQueueRow)
+
+    def perform(*)
+    end
+  end
+
+  class DeferredSeparateQueueJob < ActiveJob::Base
+    self.queue_adapter = TableQueueAdapter.new(SeparateQueueRow)
+    if respond_to?(:enqueue_after_transaction_commit=)
+      self.enqueue_after_transaction_commit = (ActiveJob.version < Gem::Version.new("8.0")) ? :always : true
+    end
 
     def perform(*)
     end
@@ -118,6 +124,9 @@ class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
   end
 
   setup do
+    ActiveRecord::Base.connection.create_table(:commit_action_shared_queue_rows, if_not_exists: true) do |table|
+      table.string :job_class, null: false
+    end
     @queue_directory = Dir.mktmpdir
     QueueDatabaseRecord.establish_connection(
       adapter: "sqlite3",
@@ -136,7 +145,7 @@ class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
   end
 
   teardown do
-    SharedQueueRow.delete_all
+    ActiveRecord::Base.connection.drop_table(:commit_action_shared_queue_rows, if_exists: true)
     QueueDatabaseRecord.connection_pool.disconnect!
     QueueDatabaseRecord.remove_connection
     FileUtils.remove_entry(@queue_directory)
@@ -150,6 +159,7 @@ class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
     assert_includes warning, "\"enqueue_separate\""
     assert_includes warning, SeparateQueueJob.name
     assert_includes warning, "is not part of the turn's transaction"
+    assert_includes warning, "the turn and the job can commit or fail separately"
     assert_includes warning, "emit"
     assert_equal 1, turns_committed("separate")
     assert_equal [ SeparateQueueJob.name ], SeparateQueueRow.pluck(:job_class)
@@ -172,6 +182,19 @@ class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
     assert_includes @logger.warnings.sole, MemoryQueueJob.name
     assert_equal 1, turns_committed("memory")
     assert_equal [ MemoryQueueJob ], MemoryQueueJob.queue_adapter.enqueued_jobs.map { |job| job.fetch(:job) }
+  end
+
+  test "a job that Rails defers until after the commit is reported once the turn commits" do
+    skip "Active Job #{ActiveJob.version} cannot defer an enqueue" unless DeferredSeparateQueueJob.respond_to?(:enqueue_after_transaction_commit=)
+    SolidObjects.register_commit_action(:enqueue_deferred) { DeferredSeparateQueueJob.perform_later("order-1") }
+
+    EnqueueingActor.ref("deferred").run(action: "enqueue_deferred")
+
+    assert_equal 1, @logger.warnings.length
+    assert_includes @logger.warnings.sole, DeferredSeparateQueueJob.name
+    refute_includes @logger.warnings.sole, "leave the job queued"
+    assert_equal 1, turns_committed("deferred")
+    assert_equal [ DeferredSeparateQueueJob.name ], SeparateQueueRow.pluck(:job_class)
   end
 
   test "a commit action that enqueues nothing is not reported" do

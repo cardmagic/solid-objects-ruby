@@ -102,8 +102,10 @@
   and the queue does not write the job through the turn's connection, the
   logger records one warning for each commit action and job class. Tests use a
   queue adapter that writes to a second SQLite database or through the shared
-  pool, and the in-memory Active Job test adapter. No test runs Solid Queue, a
-  Redis queue, or a deferred enqueue against it
+  pool, the in-memory Active Job test adapter, and, on Rails 7.2 and later, a
+  job deferred with `enqueue_after_transaction_commit`. No test runs Solid
+  Queue or a Redis queue against it. An enqueue callback that writes through
+  the turn's connection hides the warning
 - Bounded message/process pruning, actor-type opt-in instance expiration,
   graceful caller shutdown, committed state snapshots, and an opt-in Minitest
   helper that clears every actor-owned table itself rather than relying on the

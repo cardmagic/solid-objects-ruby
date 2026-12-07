@@ -112,8 +112,7 @@ module SolidObjects
         SolidObjects.configuration.logger.warn(
           "Solid Objects commit action #{commit_action_name.inspect} enqueued #{job_class.name}, " \
             "and the queue did not write the job through the turn's database connection. " \
-            "The job is not part of the turn's transaction: a turn that rolls back and runs again " \
-            "can leave the job queued, and a turn that commits can lose the job. " \
+            "The job is not part of the turn's transaction, so the turn and the job can commit or fail separately. " \
             "Use emit with an idempotent effect consumer, or a queue in the database " \
             "that Solid Objects shares with ActiveRecord::Base. " \
             "Solid Objects reports this once for each commit action and job class."
