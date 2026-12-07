@@ -9,6 +9,13 @@
   [observability](observability.md).
 
 - Rails engine, install generator, migration, and CLI
+- A no-edit first run: the `solid_objects:ticket_demo` generator writes the
+  README `TicketSale` actor, demo-only grants for `TicketSale` messages and
+  queries, and a task that prints checked hold results on a new event. In CI,
+  `bundle exec rake quickstart` runs the generator and the task two times in a
+  new `rails new --minimal` SQLite application with the built gem. It does not
+  check PostgreSQL, MySQL, or Rails versions other than the one `rails new`
+  resolves.
 - A stable public API from version 1.0, with the limits in
   [versioning](versioning.md)
 - A turn that calls `schedule` and then calls no operation on the result fails

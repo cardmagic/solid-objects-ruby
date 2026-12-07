@@ -57,6 +57,13 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes installation, "```bash\nbin/rails solid_objects:doctor\n```"
   end
 
+  test "the roadmap lists the ticket demo generator and what the quickstart check covers" do
+    roadmap = File.read(File.join(ROOT, "docs/roadmap.md")).squish
+
+    assert_includes roadmap, "`solid_objects:ticket_demo` generator"
+    assert_includes roadmap, "`bundle exec rake quickstart`"
+  end
+
   test "the agent guide installs with the demo generator before it asks for a policy" do
     guide = File.read(File.join(ROOT, "docs/agents.md"))
     install = guide[/^## 4\. Install\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 4. Install section")
