@@ -22,6 +22,14 @@ class DatabaseSchemaDocumentTest < ActiveSupport::TestCase
       tables << name.to_s
     end
 
+    def drop_table(*names, **)
+      names.each { |name| tables.delete(name.to_s) }
+    end
+
+    def rename_table(name, new_name, **)
+      tables[tables.index(name.to_s)] = new_name.to_s
+    end
+
     def respond_to_missing?(*)
       true
     end
@@ -41,6 +49,20 @@ class DatabaseSchemaDocumentTest < ActiveSupport::TestCase
     assert_sections_match_created_tables
   end
 
+  test "a table that a later migration drops or renames is not a created table" do
+    later_migration = Class.new(ActiveRecord::Migration[7.1]) do
+      def change
+        create_table SolidObjects.table_name(:temporary_rows)
+        create_table SolidObjects.table_name(:spare_rows)
+        drop_table SolidObjects.table_name(:temporary_rows), SolidObjects.table_name(:spare_rows)
+        create_table SolidObjects.table_name(:old_rows)
+        rename_table SolidObjects.table_name(:old_rows), SolidObjects.table_name(:new_rows)
+      end
+    end
+
+    assert_equal [ "new_rows" ], created_tables([ later_migration ])
+  end
+
   private
 
   def assert_sections_match_created_tables
@@ -54,9 +76,9 @@ class DatabaseSchemaDocumentTest < ActiveSupport::TestCase
     assert_empty unknown, "#{PAGE} has a section for #{unknown.join(", ")}, but no migration creates it"
   end
 
-  def created_tables
+  def created_tables(migration_classes = SolidObjects::SchemaBootstrap.migrations)
     recorder = TableRecorder.new
-    SolidObjects::SchemaBootstrap.migrations.each do |migration_class|
+    migration_classes.each do |migration_class|
       migration = migration_class.new
       migration.suppress_messages { migration.exec_migration(recorder, :up) }
     end
