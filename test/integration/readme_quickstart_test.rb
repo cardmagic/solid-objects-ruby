@@ -61,7 +61,7 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     roadmap = File.read(File.join(ROOT, "docs/roadmap.md")).squish
 
     assert_includes roadmap, "`solid_objects:ticket_demo` generator"
-    assert_includes roadmap, "`bundle exec rake quickstart`"
+    assert_includes roadmap, "`bundle exec rake quickstart` runs the generator once and then the task two times"
   end
 
   test "the agent guide installs with the demo generator before it asks for a policy" do

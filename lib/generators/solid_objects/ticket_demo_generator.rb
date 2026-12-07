@@ -16,7 +16,7 @@ module SolidObjects
 
       # @rbs () -> void
       def copy_demo_grants
-        copy_file "solid_objects_ticket_demo.rb.tt", "config/initializers/solid_objects_ticket_demo.rb"
+        template "solid_objects_ticket_demo.rb.tt", "config/initializers/solid_objects_ticket_demo.rb"
       end
 
       # @rbs () -> void
