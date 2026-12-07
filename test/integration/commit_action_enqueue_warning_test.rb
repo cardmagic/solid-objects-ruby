@@ -192,7 +192,7 @@ class CommitActionEnqueueWarningTest < ActiveSupport::TestCase
 
     assert_equal 1, @logger.warnings.length
     assert_includes @logger.warnings.sole, DeferredSeparateQueueJob.name
-    refute_includes @logger.warnings.sole, "leave the job queued"
+    assert_includes @logger.warnings.sole, "the turn and the job can commit or fail separately"
     assert_equal 1, turns_committed("deferred")
     assert_equal [ DeferredSeparateQueueJob.name ], SeparateQueueRow.pluck(:job_class)
   end

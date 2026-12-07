@@ -17,7 +17,7 @@ module SolidObjects
 
       @enqueue_starts: Array[Integer]
 
-      attr_reader commit_action_name: untyped
+      attr_reader commit_action_name: String
 
       # @rbs (commit_action_name: String, connection: untyped) -> void
       def initialize: (commit_action_name: String, connection: untyped) -> void

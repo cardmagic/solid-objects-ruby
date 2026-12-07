@@ -12,7 +12,7 @@ module SolidObjects
       # @rbs @turn_writes: Integer
       # @rbs @enqueue_starts: Array[Integer]
 
-      attr_reader :commit_action_name
+      attr_reader :commit_action_name #: String
 
       # @rbs (commit_action_name: String, connection: untyped) -> void
       def initialize(commit_action_name:, connection:)
