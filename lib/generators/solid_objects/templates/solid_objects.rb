@@ -49,6 +49,23 @@ SolidObjects.configure do |configuration|
   configuration.authorize_subscription = ->(**) { false }
   configuration.authorize_administration = ->(**) { false }
 
+  # The caller chooses the actor ID. A policy that decides on the actor type or
+  # a service name alone lets that caller act on every actor. Bind actor_type
+  # and actor_id to the principal that each call passes as
+  # authorization_context. With the ServicePrincipal class from
+  # docs/authorization.md, a job or a service sends only the operations that it
+  # was given, and only to an account that its tenant owns:
+  #
+  # service_policy = lambda do |actor_type:, actor_id:, operation:, authorization_context:, **|
+  #   principal = authorization_context
+  #   return false unless principal.is_a?(ServicePrincipal)
+  #   return false unless actor_type == "LedgerAccount"
+  #
+  #   principal.may?(operation) && principal.owns_account?(actor_id)
+  # end
+  # configuration.authorize_message = service_policy
+  # configuration.authorize_query = service_policy
+
   # The engine route POST /solid_objects/transmit ingests transmit envelopes
   # from another Solid Objects runtime. It stays denied until its callers are
   # authenticated, because the ingest skips authorize_message by design:

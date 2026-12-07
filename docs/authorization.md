@@ -138,6 +138,93 @@ arguments where relevant, and the context supplied by the caller. Avoid
 authorizing from arguments alone; bind the actor identity to the authenticated
 principal and tenant.
 
+## A service or background-job policy
+
+A background job or a service is also a caller. Give it a principal object that
+the server makes from a trusted record. Do not pass a service name or another
+bare string as the context. The caller chooses the actor ID. A policy that
+decides on a service name or on the actor type alone lets that caller act on
+every actor whose ID it knows.
+
+This example uses `LedgerAccount` from the
+[ordered jobs guide](guides/ordered-jobs.md). A job closes the statement of one
+account. The principal knows its tenant and the operations that it may send.
+Put this class in `app/models/service_principal.rb`:
+
+```ruby
+ServicePrincipal = Data.define(:tenant, :operations) do
+  def may?(operation)
+    operations.include?(operation)
+  end
+
+  def owns_account?(account_id)
+    tenant.accounts.exists?(id: account_id)
+  end
+end
+```
+
+`Tenant` and its `accounts` association are examples of your application.
+
+The policy checks the context class, the actor type, the operation, and the
+tenant that owns the actor ID:
+
+```ruby
+SolidObjects.configure do |configuration|
+  service_policy = lambda do |actor_type:, actor_id:, operation:, authorization_context:, **|
+    principal = authorization_context
+    return false unless principal.is_a?(ServicePrincipal)
+    return false unless actor_type == "LedgerAccount"
+
+    principal.may?(operation) && principal.owns_account?(actor_id)
+  end
+
+  configuration.authorize_message = service_policy
+  configuration.authorize_query = service_policy
+end
+```
+
+The job makes the principal from the tenant and passes it on the call:
+
+```ruby
+class CloseStatementJob < ApplicationJob
+  def perform(tenant_id:, account_id:)
+    principal = ServicePrincipal.new(
+      tenant: Tenant.find(tenant_id),
+      operations: [ "close_statement" ]
+    )
+
+    LedgerAccount.ref(account_id).close_statement(authorization_context: principal)
+  end
+end
+```
+
+Enqueue the job with the tenant of the signed-in user. Only server code sets
+`tenant_id`. The account ID can come from the request, because the policy
+checks it against the tenant:
+
+```ruby
+CloseStatementJob.perform_later(
+  tenant_id: Current.user.tenant_id,
+  account_id: params[:account_id]
+)
+```
+
+A principal cannot act on an account that it does not own. When a different
+tenant owns the account, the policy denies the call, and the call raises
+`SolidObjects::Unauthorized`:
+
+```ruby
+principal = ServicePrincipal.new(tenant: Tenant.find(1), operations: [ "close_statement" ])
+other_account_id = Tenant.find(2).accounts.first.id.to_s
+
+LedgerAccount.ref(other_account_id).close_statement(authorization_context: principal)
+# raises SolidObjects::Unauthorized
+```
+
+The policy also denies a `nil` context, a string context such as
+`"close_statement_job"`, a different actor type, and an operation that the
+principal did not get.
+
 ## Server-side-only pilots
 
 Allowing `authorize_message` and `authorize_query` unconditionally can be a

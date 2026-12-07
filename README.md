@@ -173,8 +173,9 @@ SolidObjects.configure do |configuration|
 end
 ```
 
-Do not change the other generated policies. Those two grants are for local
-testing only, and they allow every actor type.
+Demo only. These two grants allow every call to every actor type. Replace them
+with an [actor-bound policy](docs/authorization.md) before the app accepts
+actor IDs from a caller. Do not change the other generated policies.
 
 A direct call needs no worker, but the reminder does. From the new
 application, start the runtime:
