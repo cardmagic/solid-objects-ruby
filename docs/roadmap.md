@@ -41,6 +41,10 @@
   instead of 12. Concurrent creation causes no deadlock on SQLite, PostgreSQL,
   or MySQL. MySQL needs a shared read after a duplicate key, because it uses
   repeatable read. The tests count statements, and do not measure latency.
+  Concurrent enqueues with one idempotency key return the one message on all
+  three adapters. The exception is a call inside a caller transaction on
+  MySQL: its retry reads the same snapshot, so it can raise
+  `ActiveRecord::RecordNotUnique`. No second message is stored.
 - Activation leases, renewal between turns as well as in the renewal thread,
   unique activation tokens, generations, and
   fenced commits. Interrupted first attempts recover immediately; repeated

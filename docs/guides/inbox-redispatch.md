@@ -88,7 +88,7 @@ Solid Objects does not run the loop for you. More than one process can run the l
 
 Pass an authorization context that your message policy allows for each pair in `OPERATIONS`. The generated policies deny every call. See [authorization policies](../authorization.md) for a policy that a service caller can use. Pass the context to `async(authorization_context:)`, as the loop does.
 
-When a dispatch raises, the loop stops, and the row stays pending. `SolidObjects::MailboxFull` and `SolidObjects::Unauthorized` are two examples. The next run tries the row again. Correct the cause before that run.
+When a dispatch raises, the loop stops, and the row stays pending. `SolidObjects::MailboxFull` and `SolidObjects::Unauthorized` are two examples. See [Limits](#limits) for a MySQL case. The next run tries the row again. Correct the cause before that run.
 
 ## The two crash points
 
@@ -139,6 +139,7 @@ Dead-letter redrive is different. Redrive moves dead-letter rows that Solid Obje
 
 - Delivery is at least once. Inside the window, the key gives one message for each row. Outside the window, a row can get a second message.
 - The concurrent test runs two loops in two threads of one process. Each thread uses its own database connection.
+- On MySQL, a dispatch inside a caller transaction can raise `ActiveRecord::RecordNotUnique` when another dispatch of the same row runs at the same time. No second message is stored. The row stays pending, and the next run of the loop marks it. The loop in this guide does not open a transaction around `async`.
 - The loop adds no public API. It uses `ref`, `async`, and Active Record calls only.
 
 ## More information
