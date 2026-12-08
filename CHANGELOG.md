@@ -6,6 +6,12 @@
   setting (default `false`) let a process start with all four role counts at
   zero and stay up until `INT` or `TERM`. Use it for a `Procfile` entry that has
   no Solid Objects work in some environments, in place of a `sleep` command.
+  When the configuration sets the four counts to zero, set
+  `allow_idle_supervisor = true`, because each process that boots the app,
+  such as the web server, runs the boot check. `--idle` changes only the
+  `solid_objects start` process, so use it when the count options set the four
+  counts to zero, for example
+  `solid_objects start --idle --workers 0 --effect-workers 0 --broadcast-workers 0 --reminder-schedulers 0`.
   The idle process claims no message, effect, reminder, or broadcast. It still
   runs retention pruning and redrive advancement, it does not show in
   `solid_objects status`, and it exits with status 0 on a signal. Without the

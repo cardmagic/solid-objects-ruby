@@ -193,23 +193,45 @@ process exits. In some environments, the Solid Objects process has no role to
 run. For example, an environment sets all four role counts to zero. Use the
 idle opt-in so that this process starts and stays up until it gets a signal.
 
-The opt-in has two forms. Either one is sufficient:
-
-- Start the process with `bundle exec solid_objects start --idle`.
-- Set `configuration.allow_idle_supervisor = true` in the initializer.
-
-`--idle` records the opt-in before the application boots, so the boot check
-passes. An initializer that sets `allow_idle_supervisor` to `false` does not
-cancel `--idle`.
-
 The opt-in does not stop a role. It only permits all four role counts to be
-zero. The counts come from the configuration or from the count options. When a
-count is above zero, the process runs that role as usual. Thus one `Procfile`
-can serve all environments:
+zero. When a count is above zero, the process runs that role as usual. The
+opt-in has two forms. Select the form from the location of the zero counts:
+
+- When the configuration sets the four counts to zero, set
+  `configuration.allow_idle_supervisor = true` in the same initializer. Each
+  process that boots the application runs the boot check, for example the web
+  server, the console, and the doctor. Without this setting, each of these
+  processes raises at boot.
+- When only the count options of `solid_objects start` set the four counts to
+  zero, add `--idle` to that command. `--idle` changes only the
+  `solid_objects start` process. It records the opt-in before that process
+  boots the application, so its boot check passes. An initializer that sets
+  `allow_idle_supervisor` to `false` does not cancel `--idle`.
+
+This initializer gives one `Procfile` for all environments. An environment
+that sets `SOLID_OBJECTS_ROLE_COUNT=0` gets an idle process:
+
+```ruby
+SolidObjects.configure do |configuration|
+  role_count = Integer(ENV.fetch("SOLID_OBJECTS_ROLE_COUNT", "1"))
+  configuration.worker_count = role_count
+  configuration.effect_worker_count = role_count
+  configuration.broadcast_worker_count = role_count
+  configuration.reminder_scheduler_count = role_count
+  configuration.allow_idle_supervisor = true
+end
+```
 
 ```procfile
 web: bin/rails server
-solid_objects: bundle exec solid_objects start --idle
+solid_objects: bundle exec solid_objects start
+```
+
+This `Procfile` entry always gives an idle process, and the configuration can
+keep its counts above zero:
+
+```procfile
+solid_objects: bundle exec solid_objects start --idle --workers 0 --effect-workers 0 --broadcast-workers 0 --reminder-schedulers 0
 ```
 
 An idle process has these properties:
