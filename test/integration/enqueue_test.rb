@@ -150,6 +150,32 @@ class EnqueueTest < ActiveSupport::TestCase
     assert_equal 1, SolidObjects::ReadyMessage.count
   end
 
+  test "returns one message to concurrent enqueues with the same idempotency key" do
+    reference = CartActor.ref("alice")
+    reference.async.add(product_id: "first")
+    start = Queue.new
+    results = Queue.new
+    errors = Queue.new
+
+    threads = 8.times.map do
+      Thread.new do
+        SolidObjects::Record.connection_pool.with_connection do
+          start.pop
+          results << reference.async(idempotency_key: "cart-add-shirt").add(product_id: "shirt").id
+        rescue => error
+          errors << error
+        end
+      end
+    end
+
+    threads.length.times { start << true }
+    threads.each(&:join)
+
+    assert_empty errors.size.times.map { errors.pop }
+    assert_equal 1, results.size.times.map { results.pop }.uniq.length
+    assert_equal 1, SolidObjects::Message.where(idempotency_key: "cart-add-shirt").count
+  end
+
   test "rejects an idempotency key reused for another invocation" do
     reference = CartActor.ref("alice")
     reference.async(idempotency_key: "cart-add").add(product_id: "shirt")
