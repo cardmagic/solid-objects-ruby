@@ -1,3 +1,6 @@
 test:
   adapter: sqlite3
   database: "<%= ENV.fetch("SOLID_OBJECTS_DUMMY_DATABASE", ":memory:") %>"
+<% if ENV["SOLID_OBJECTS_DUMMY_BUSY_TIMEOUT"] %>
+  timeout: <%= Integer(ENV["SOLID_OBJECTS_DUMMY_BUSY_TIMEOUT"]) %>
+<% end %>

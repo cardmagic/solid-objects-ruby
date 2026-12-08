@@ -37,6 +37,11 @@ task :at_least_once do
   sh "bundle exec ruby examples/at_least_once/demo.rb"
 end
 
+desc "Prove on SQLite that a supervisor paused past its lease cannot commit late"
+task :fencing do
+  sh "bundle exec ruby -Itest test/integration/two_supervisor_fencing_test.rb"
+end
+
 desc "Install the built gem into a new Rails app and prove ordering and restart recovery"
 task :quickstart do
   sh "bundle exec ruby examples/quickstart/smoke.rb"
