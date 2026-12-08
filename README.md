@@ -28,20 +28,6 @@ To deal with this safely, you often need logic scattered between 7-10 files like
 
 With Solid Objects, one actor in one file owns each shopping cart's full state and recovery work. Method calls on that object run one at a time, state lives in your existing SQL database, and scheduled recovery resume after restarts.
 
-Solid Object Rails Actors elegantly fit anything where one identifiable thing must remember state, handle competing requests in order, or wake up later:
-
-- Ticket holds and reservations
-- Multiplayer games and shared rooms
-- Shopping carts and checkout recovery
-- Low-rate quotas and account limits
-- Session expiration
-- Job leases and workflows
-- Connected devices
-- Collaborative documents
-
-And so much more.
-
-
 ## Contents
 
 - [Installation](#installation)
@@ -228,12 +214,9 @@ PostgreSQL, or MySQL. Redis and a separate actor service are not required.
 
 ## Good uses
 
-- Multiplayer rooms, chats, and collaborative sessions with ordered changes.
-- Carts, reservations, and inventory holds with durable expiry.
-- Account, device, assessment, and approval workflows that survive deploys.
-- Reactive ERB views that must follow committed actor revisions.
-
-Different identities can run concurrently. One actor ID for the whole application is a bottleneck.
+- **Concurrency.** Separate processes hold tickets for one event at the same time. Calls on one actor run one at a time, so the holds never take more tickets than exist. Proof: the [race-conditions guide](docs/guides/race-conditions.md), step 9 of the clean-install quickstart check in [What the check proves](examples/quickstart/README.md#what-the-check-proves) (eight separate processes), which the CI `quickstart` job runs, and [`test/guides/race_conditions_test.rb`](test/guides/race_conditions_test.rb) (ten concurrent threads).
+- **Restart recovery.** A reminder that is due while the runtime is stopped runs after the runtime starts again, and it releases the hold one time. Proof: steps 10 and 11 of the clean-install quickstart check in [What the check proves](examples/quickstart/README.md#what-the-check-proves). `bundle exec rake quickstart` runs that check, and the CI `quickstart` job runs it.
+- **Fencing.** A supervisor paused past its lease resumes after a second supervisor completed its messages. Its late commit raises `SolidObjects::LostActivation`, and each message commits one time. Proof: [Observe fencing with two supervisors on SQLite](docs/correctness.md#observe-fencing-with-two-supervisors-on-sqlite), run with `bundle exec rake fencing`. SQLite only.
 
 ## Guarantees and boundaries
 
