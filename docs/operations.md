@@ -186,6 +186,47 @@ bundle exec solid_objects start \
   --reminder-schedulers 1
 ```
 
+### Run a process with no roles
+
+A process manager such as Foreman stops all processes in a `Procfile` when one
+process exits. In some environments, the Solid Objects process has no role to
+run. For example, an environment sets all four role counts to zero. Use the
+idle opt-in so that this process starts and stays up until it gets a signal.
+
+The opt-in has two forms. Either one is sufficient:
+
+- Start the process with `bundle exec solid_objects start --idle`.
+- Set `configuration.allow_idle_supervisor = true` in the initializer.
+
+`--idle` records the opt-in before the application boots, so the boot check
+passes. An initializer that sets `allow_idle_supervisor` to `false` does not
+cancel `--idle`.
+
+The opt-in does not stop a role. It only permits all four role counts to be
+zero. The counts come from the configuration or from the count options. When a
+count is above zero, the process runs that role as usual. Thus one `Procfile`
+can serve all environments:
+
+```procfile
+web: bin/rails server
+solid_objects: bundle exec solid_objects start --idle
+```
+
+An idle process has these properties:
+
+- It claims no message, effect, reminder, or broadcast, even when work is due.
+  A process with roles on the same database claims and runs that work as usual.
+- It still runs retention pruning and redrive advancement, as every supervisor
+  does. It also releases the claims of dead processes, as every supervisor
+  does.
+- It registers no process record, so `solid_objects status` does not show it.
+- On `INT` or `TERM`, it stops within `shutdown_timeout` and exits with status 0.
+
+Without the opt-in, all four role counts at zero in the configuration still
+raise `ArgumentError` with the message "at least one runtime component must be
+configured" at boot. Without the opt-in, a `start` command with all four count
+options at zero exits at once, as in earlier releases.
+
 Inspect process records and clean stale ownership:
 
 ```bash
@@ -244,6 +285,7 @@ end
 | `effect_worker_count` | 1 |
 | `broadcast_worker_count` | 1 |
 | `reminder_scheduler_count` | 1 |
+| `allow_idle_supervisor` | `false`; see [Run a process with no roles](#run-a-process-with-no-roles) |
 
 Payload, state, and result byte limits; retry delay; table prefix; logging;
 wake-up; broadcast; database; and authorization adapters are also configurable.

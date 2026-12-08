@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `solid_objects start --idle` and the new `config.allow_idle_supervisor`
+  setting (default `false`) let a process start with all four role counts at
+  zero and stay up until `INT` or `TERM`. Use it for a `Procfile` entry that has
+  no Solid Objects work in some environments, in place of a `sleep` command.
+  The idle process claims no message, effect, reminder, or broadcast. It still
+  runs retention pruning and redrive advancement, it does not show in
+  `solid_objects status`, and it exits with status 0 on a signal. Without the
+  opt-in, all four counts at zero still raise `ArgumentError`, "at least one
+  runtime component must be configured", at boot. The default counts and the
+  default `start` behavior do not change. See "Run a process with no roles" in
+  `docs/operations.md`.
 - A new Rails application can reach a checked, working actor without a file
   edit. After `bin/rails generate solid_objects:install` and
   `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
