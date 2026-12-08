@@ -4,6 +4,7 @@ require "database_test_helper"
 require "active_job"
 require "solid_objects/test_helper"
 require_relative "../../examples/guides/ordered_jobs/create_ledger_entries"
+require_relative "../../examples/guides/inbox_redispatch/create_inbox_items"
 
 ActiveJob::Base.queue_adapter = :test
 ActiveJob::Base.logger = Logger.new(nil)
@@ -40,10 +41,12 @@ module GuideSchema
       table.json :arguments, null: false
       table.datetime :delivered_at
     end
+
+    CreateInboxItems.new.migrate(:up) unless connection.table_exists?(:inbox_items)
   end
 
   def self.reset
-    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages" ].each do |table|
+    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages", "inbox_items" ].each do |table|
       ActiveRecord::Base.connection.execute("DELETE FROM #{table}")
     end
   end

@@ -28,6 +28,17 @@
   supervisor resumes after a pause past its lease, its late commit raises
   `SolidObjects::LostActivation`. The recipe names each shortened setting and
   says that it proves SQLite behavior only. No runtime change.
+- Documentation and tests only. A new guide,
+  `docs/guides/inbox-redispatch.md`, shows a loop that you can copy to dispatch
+  inbox rows again after a crash. An inbox row is a row in your own table that
+  stores one inbound item, such as a webhook call, before an actor gets it.
+  `InboxItem.redispatch_pending(authorization_context:)` reads pending rows in
+  batches and calls `async(idempotency_key: "inbox:#{id}")` for each one, so a
+  crash after the dispatch and before the mark gives no second message. The
+  guide states the window: a second dispatch adds a second message after
+  `message_retention` prunes the first one. It also says what the loop does not
+  cover: failed messages (use dead-letter redrive), rejected messages, and
+  items that were never stored. No runtime change and no new API.
 - `bin/rails generate solid_objects:install` now writes a commented
   `authorize_message` and `authorize_query` example that binds `actor_type` and
   `actor_id` to the principal object in `authorization_context`. All six
