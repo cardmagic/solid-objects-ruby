@@ -35,6 +35,109 @@ instance and checks:
 A stale worker can continue running Ruby code, but it cannot commit state,
 completion, or outboxes.
 
+### Observe fencing with two supervisors on SQLite
+
+Run this recipe on a new clone. It needs SQLite only:
+
+```bash
+bundle install
+bundle exec rake fencing
+```
+
+The result line ends with `0 failures, 0 errors, 0 skips`. The test
+is `test/integration/two_supervisor_fencing_test.rb`, and the default
+`bundle exec rake test` runs it too. It uses the Rails application in
+`test/dummy` and a new SQLite file in a temporary directory. The test does
+these steps:
+
+1. `test/dummy/enqueue_fencing_counter.rb` installs the schema and enqueues
+   three `increment` messages for one `FencingCounterActor` with `async`.
+2. The first `bundle exec solid_objects start` process starts. Its
+   `--environment` file, `test/dummy/fencing_supervisor.rb`, sends `SIGSTOP`
+   to its own process when its first turn starts. The worker thread holds no
+   transaction at that point. `SIGSTOP` stops every thread, so lease renewal
+   and the process heartbeat stop too. A slow handler is not sufficient,
+   because the renewal thread keeps the lease alive while the process runs.
+3. The second `solid_objects start` process starts on the same file. When the
+   first lease expires, the second process takes over the actor and completes
+   all three messages.
+4. The test sends `SIGCONT` to the first process. Its handler returns and it
+   tries to commit late. The commit raises `SolidObjects::LostActivation`, and
+   the process reports `solid_objects.activation.lost`.
+5. The test stops both processes with `SIGTERM` and reads the SQLite file.
+
+The test asserts these results:
+
+| Check | Expected result |
+| --- | --- |
+| Persisted actor state | `{"count" => 3}` at state revision 3, which the second process wrote |
+| Message attempts by sequence | 2 for message 1, 1 for message 2, 1 for message 3 |
+| Message completion | Each message has `completed_at` and no error |
+| `activation.lost` in the first process | Message 1, attempt 1 |
+| `message.completed` in the first process | None |
+| `message.completed` in the second process | Each message one time |
+| `process.pruned` in either process | None |
+| Ready, claimed, and dead-lettered rows | None |
+
+If you remove every fence check from `Lease#fenced_transaction` and from the
+claimed-message check in `Executor`, the late commit succeeds. Then the test
+fails with `Expected: {"count" => 3}` and `Actual: {"count" => 1}`.
+
+The recipe changes these settings so that a pause can outlive a lease in a few
+seconds. Production values differ. Do not copy these values to production.
+
+| Setting | Recipe value | Default | Reason |
+| --- | ---: | ---: | --- |
+| `lease_duration` | 2 seconds | 30 seconds | The pause outlives the lease quickly. |
+| `lease_renewal_interval` | 0.25 seconds | 10 seconds | Renewal must stay below the lease duration. |
+| SQLite `timeout` in `database.yml` | 500 ms | 5000 ms in a Rails app | A writer stops its wait for the file lock and retries long before its own lease can expire. |
+| `--workers`, `--effect-workers`, `--broadcast-workers`, `--reminder-schedulers` | 1, 0, 0, 0 | 1, 1, 1, 1 | Fewer threads can hold the SQLite write lock when `SIGSTOP` arrives. |
+
+The recipe keeps `process_heartbeat_interval` (15 seconds) and
+`process_alive_threshold` (60 seconds) at their defaults on purpose. The
+supervisor monitor runs process cleanup when it starts, and then every
+`dead_process_cleanup_interval`. That cleanup frees each actor of a process
+whose heartbeat is older than `process_alive_threshold`. With a short
+threshold, a second process that boots slowly can free the actor through
+cleanup before the lease expires. With the default threshold, the takeover
+depends on lease expiry only: the second process takes the actor when
+`activation_expires_at` is in the past. The test asserts that no process
+reports `solid_objects.process.pruned`.
+
+The test has no fixed sleep. Each step waits up to 20 seconds for a condition
+that it can see, and a failure prints the log of each process. A run takes
+about 6 seconds. One timing risk remains on SQLite. `SIGSTOP` can arrive while
+another thread of the paused process holds the write lock. Then no process can
+write until the paused process resumes, and the takeover wait fails with the
+logs. The test then stops every process and deletes the temporary directory.
+
+The recipe proves fencing on SQLite with two real supervisor processes. It
+does not prove the same timing on PostgreSQL or MySQL. It does not prove
+exactly-once execution. The paused handler ran its Ruby code, so message 1 ran
+two times and committed one time.
+
+To copy the recipe into an application, copy the test,
+`fencing_supervisor.rb`, and `enqueue_fencing_counter.rb`. Then make these
+changes:
+
+- Change the `require_relative` in both scripts to load your
+  `config/environment.rb`.
+- Set `DUMMY_ROOT` in the test to your application root.
+- Replace `bundle_gemfile` in the test with the path of your `Gemfile`. That
+  helper is private to this repository's `test/test_helper.rb`.
+- Make your test `database.yml` read the database path from
+  `SOLID_OBJECTS_DUMMY_DATABASE` and `timeout` from
+  `SOLID_OBJECTS_DUMMY_BUSY_TIMEOUT`, as `test/dummy/config/database.yml`
+  does. Without that, the processes do not use the temporary SQLite file.
+- Use one of your actors and its expected state in place of
+  `FencingCounterActor`.
+- Run your migrations in place of `SolidObjects::SchemaBootstrap`. The
+  enqueue script uses that helper, but it is not public API.
+
+The other parts use public behavior: `solid_objects start --environment`,
+`SolidObjects.configure`, the `solid_objects.*` Active Support notifications,
+`async`, and the tables in [the database schema](database-schema.md).
+
 ## Destruction
 
 `reference.destroy` locks and deletes the actor instance in one transaction.

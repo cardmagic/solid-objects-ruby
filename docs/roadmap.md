@@ -48,7 +48,12 @@
   preserving mailbox order and progress for other actors. Lease loss emits
   `activation.lost` with the message ID and attempt, including losses while
   saving a handler failure or rejection. There is no hard retry cap;
-  applications needing one must impose a stopping policy.
+  applications needing one must impose a stopping policy. `bundle exec rake
+  fencing` runs two `solid_objects start` processes on one SQLite file. It
+  pauses the first process past its lease with `SIGSTOP`, and checks that its
+  late commit raises `LostActivation` and that the actor state shows one
+  committed application of each message. It does not measure PostgreSQL or
+  MySQL timing.
 - Bounded activation passes, idle cache, hot-actor yield, and process records
 - At-least-once retries, terminal domain rejection, strict poison ordering,
   dead letters, and tail retry

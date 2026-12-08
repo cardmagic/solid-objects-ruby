@@ -17,6 +17,12 @@
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint
   twice. The checks, the messages, and the exit codes do not change.
+- Documentation and tests only. `docs/correctness.md` has a new recipe,
+  "Observe fencing with two supervisors on SQLite", that you can copy to prove
+  fencing for your own actors. `bundle exec rake fencing` runs it: when a
+  supervisor resumes after a pause past its lease, its late commit raises
+  `SolidObjects::LostActivation`. The recipe names each shortened setting and
+  says that it proves SQLite behavior only. No runtime change.
 - `bin/rails generate solid_objects:install` now writes a commented
   `authorize_message` and `authorize_query` example that binds `actor_type` and
   `actor_id` to the principal object in `authorization_context`. All six
