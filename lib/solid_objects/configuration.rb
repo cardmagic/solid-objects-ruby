@@ -96,7 +96,6 @@ module SolidObjects
       :effect_worker_count,
       :broadcast_worker_count,
       :reminder_scheduler_count,
-      :allow_idle_supervisor,
       :connects_to,
       :logger,
       :stream_signing_secret,
@@ -115,6 +114,7 @@ module SolidObjects
       :transmission_actor_type_resolver
 
     attr_accessor :instrumentation #: event_observer?
+    attr_accessor :allow_idle_supervisor #: bool
 
     # @rbs @additional_components: Array[untyped]
     attr_reader :additional_components
