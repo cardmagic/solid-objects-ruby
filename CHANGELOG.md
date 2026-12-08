@@ -18,10 +18,12 @@
   times, so a healthy doctor run printed each check, warning, and fix hint
   twice. The checks, the messages, and the exit codes do not change.
 - On MySQL, two concurrent `async` or `sync` calls with the same
-  `idempotency_key` to one actor now both return the one message. Before, the
-  second call could raise `ActiveRecord::RecordNotUnique` on
-  `idx_so_messages_idempotency`, although no second message was stored.
-  SQLite and PostgreSQL already returned the one message.
+  `idempotency_key` to one actor now both return the one message when neither
+  call runs inside a caller transaction. Before, the second call could raise
+  `ActiveRecord::RecordNotUnique` on `idx_so_messages_idempotency`, although no
+  second message was stored. Inside a caller transaction on MySQL, the second
+  call can still raise it. SQLite and PostgreSQL already returned the one
+  message.
 - Documentation and tests only. `docs/correctness.md` has a new recipe,
   "Observe fencing with two supervisors on SQLite", that you can copy to prove
   fencing for your own actors. `bundle exec rake fencing` runs it: when a
