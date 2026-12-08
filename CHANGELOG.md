@@ -17,14 +17,8 @@
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint
   twice. The checks, the messages, and the exit codes do not change.
-- Documentation only. The README `## Good uses` section now has three entries,
-  and each links to a proof that CI runs. Concurrency links to the
-  race-conditions guide, to step 9 of the `bundle exec rake quickstart` check,
-  where eight separate processes hold one event, and to
-  `test/guides/race_conditions_test.rb`. Restart recovery links to steps 10
-  and 11 of the same check. Fencing links to the SQLite recipe that
-  `bundle exec rake fencing` runs. The README no longer opens with a list of
-  domains or has a second list of uses. No runtime change.
+- README: Good uses now lists three proven patterns (concurrency, restart
+  recovery, fencing), each linked to a runnable proof. Documentation only.
 - Documentation and tests only. `docs/correctness.md` has a new recipe,
   "Observe fencing with two supervisors on SQLite", that you can copy to prove
   fencing for your own actors. `bundle exec rake fencing` runs it: when a
