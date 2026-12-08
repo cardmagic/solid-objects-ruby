@@ -62,7 +62,8 @@ class DatabaseSchemaDocumentTest < ActiveSupport::TestCase
       def change
         create_table SolidObjects.table_name(:temporary_rows)
         create_table SolidObjects.table_name(:spare_rows)
-        drop_table SolidObjects.table_name(:temporary_rows), SolidObjects.table_name(:spare_rows)
+        drop_table SolidObjects.table_name(:temporary_rows)
+        drop_table SolidObjects.table_name(:spare_rows)
         create_table SolidObjects.table_name(:old_rows)
         rename_table SolidObjects.table_name(:old_rows), SolidObjects.table_name(:new_rows)
       end
