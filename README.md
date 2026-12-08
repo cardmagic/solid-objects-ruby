@@ -28,6 +28,20 @@ To deal with this safely, you often need logic scattered between 7-10 files like
 
 With Solid Objects, one actor in one file owns each shopping cart's full state and recovery work. Method calls on that object run one at a time, state lives in your existing SQL database, and scheduled recovery resume after restarts.
 
+Solid Object Rails Actors elegantly fit anything where one identifiable thing must remember state, handle competing requests in order, or wake up later:
+
+- Ticket holds and reservations
+- Multiplayer games and shared rooms
+- Shopping carts and checkout recovery
+- Low-rate quotas and account limits
+- Session expiration
+- Job leases and workflows
+- Connected devices
+- Collaborative documents
+
+And so much more.
+
+
 ## Contents
 
 - [Installation](#installation)
