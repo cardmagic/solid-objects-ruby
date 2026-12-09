@@ -4,6 +4,7 @@
 
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
+- Documentation only.
 - Documentation only. `docs/database-schema.md` now lists all twelve tables
   that the migrations install. It adds sections for `effect_recoveries`,
   `redrives`, and `administration_events`. It describes
