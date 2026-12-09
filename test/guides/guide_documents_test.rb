@@ -26,6 +26,16 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/transactional_outbox/outbox_message.rb",
       "examples/guides/transactional_outbox/checkout.rb",
       "examples/guides/transactional_outbox/solid_objects.rb"
+    ],
+    "docs/guides/one-actor-per-chat.md" => [
+      "examples/guides/one_actor_per_chat/create_chat_tables.rb",
+      "examples/guides/one_actor_per_chat/chat.rb",
+      "examples/guides/one_actor_per_chat/chat_reply.rb",
+      "examples/guides/one_actor_per_chat/chat_user.rb",
+      "examples/guides/one_actor_per_chat/chat_session.rb",
+      "examples/guides/one_actor_per_chat/stand_in_model.rb",
+      "examples/guides/one_actor_per_chat/solid_objects.rb",
+      "examples/guides/one_actor_per_chat/chat_turn.rb"
     ]
   }.freeze
   BILLING_SYNC_EXAMPLES = [

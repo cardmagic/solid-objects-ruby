@@ -4,6 +4,7 @@ require "database_test_helper"
 require "active_job"
 require "solid_objects/test_helper"
 require_relative "../../examples/guides/ordered_jobs/create_ledger_entries"
+require_relative "../../examples/guides/one_actor_per_chat/create_chat_tables"
 
 ActiveJob::Base.queue_adapter = :test
 ActiveJob::Base.logger = Logger.new(nil)
@@ -40,10 +41,12 @@ module GuideSchema
       table.json :arguments, null: false
       table.datetime :delivered_at
     end
+
+    CreateChatTables.new.migrate(:up) unless connection.table_exists?(:chats)
   end
 
   def self.reset
-    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages" ].each do |table|
+    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages", "chats", "chat_replies" ].each do |table|
       ActiveRecord::Base.connection.execute("DELETE FROM #{table}")
     end
   end
