@@ -4,6 +4,7 @@
 
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
+- Documentation only.
 - A commit action that calls `SomeJob.perform_later` now logs a warning
   through `SolidObjects.configuration.logger` when the queue does not write the
   job through the turn's database connection. Rails 8 configures Solid Queue on
