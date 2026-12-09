@@ -4,6 +4,11 @@
 
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
+- Agent guide: step 9 of `docs/agents.md` now shows the
+  `SolidObjects::TestHelper` base class and a two-line delayed-work test for
+  the `TicketSale` actor. It names the runnable proofs
+  `bundle exec rake quickstart`, `bundle exec rake at_least_once`, and
+  `bundle exec rake fencing`. Documentation only.
 - Documentation only.
 
 ## 1.2.2 - 2026-12-07

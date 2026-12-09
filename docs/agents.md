@@ -276,9 +276,31 @@ Do these checks before you report that the work is complete:
 1. Run `bin/rails solid_objects:doctor`. It must report no failures.
 2. Write a test that includes `SolidObjects::TestHelper`. Send concurrent
    calls to one identity from several threads. Assert the final state, for
-   example that only one hold succeeded.
+   example that only one hold succeeded. Use this base class:
+
+   ```ruby
+   require "solid_objects/test_helper"
+
+   class SolidObjectsTestCase < ActiveSupport::TestCase
+     include SolidObjects::TestHelper
+   end
+   ```
+
+   Rails transactional tests keep the connection in an outer transaction, and
+   a synchronous actor call in that transaction raises
+   `SolidObjects::SyncInsideTransaction`.
 3. Use `run_due_reminders(now:)` and `drain_solid_objects` to test delayed
-   work without sleeps.
+   work without sleeps. The `hold` from step 6 schedules `expire` 10 minutes
+   later. After a hold, these two lines run that reminder and release the
+   ticket:
+
+   ```ruby
+   assert_equal 1, run_due_reminders(now: 11.minutes.from_now)
+   assert_equal 1, drain_solid_objects(roles: [ :actors ])
+   ```
+
+   Rails time travel does not move the database clock that reminder claims
+   use, so give the test instant to `run_due_reminders`.
 4. Start `bundle exec solid_objects start`, schedule a short reminder, and stop
    the process. Start it again after the deadline and confirm that the reminder
    ran.
@@ -286,8 +308,23 @@ Do these checks before you report that the work is complete:
 6. Confirm that production policies do not grant access to every caller.
 
 [Host application tests](development.md#host-application-tests) describes the
-test helper. The [clean-install quickstart](../examples/quickstart/README.md)
-runs checks 2 and 4 against a new Rails application.
+test helper.
+
+The Solid Objects repository has three runnable proofs. Run them in a clone of
+that repository, not in your application:
+
+- `bundle exec rake quickstart` installs the built gem into a new Rails
+  application. It proves that concurrent calls to one actor commit one at a
+  time, that the state stays in SQL, and that a reminder that is due while
+  the runtime is stopped runs after a restart. See
+  [What the check proves](../examples/quickstart/README.md#what-the-check-proves).
+- `bundle exec rake at_least_once` crashes an effect worker after the sink
+  write. It shows that the effect runs again with the same `context.id`, and
+  that a guard on `context.id` absorbs the repeat. See
+  [Handler idempotency](correctness.md#handler-idempotency).
+- `bundle exec rake fencing` runs on SQLite only. It shows that a supervisor
+  that pauses past its lease cannot commit late. See
+  [Observe fencing with two supervisors on SQLite](correctness.md#observe-fencing-with-two-supervisors-on-sqlite).
 
 ## 10. Troubleshooting
 
