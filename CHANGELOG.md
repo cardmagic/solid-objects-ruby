@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- README: Good uses now lists three proven patterns (concurrency, restart
+  recovery, fencing), each linked to a runnable proof. Documentation only.
+
 ## 1.2.2 - 2026-12-07
 
 - A new Rails application can reach a checked, working actor without a file
