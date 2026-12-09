@@ -91,13 +91,15 @@ class GuideDocumentsTest < ActiveSupport::TestCase
     assert_includes readme, "(docs/comparisons.md)"
   end
 
-  test "the README and the agent guide list every guide" do
+  test "the README, the agent guide, and the comparisons page list every guide" do
     readme = File.read(File.join(ROOT, "README.md"))
     agents = File.read(File.join(ROOT, "docs/agents.md"))
+    comparisons = File.read(File.join(ROOT, "docs/comparisons.md"))
 
     GUIDES.each_key do |guide|
       assert_includes readme, "(#{guide})"
       assert_includes agents, "(#{guide.delete_prefix("docs/")})"
+      assert_includes comparisons, "(#{guide.delete_prefix("docs/")})"
     end
   end
 end
