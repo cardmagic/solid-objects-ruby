@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- On MySQL, two concurrent `async` or `sync` calls with the same
+  `idempotency_key` to one actor now both return the one message when neither
+  call runs inside a caller transaction. Before, the second call could raise
+  `ActiveRecord::RecordNotUnique` on `idx_so_messages_idempotency`, although no
+  second message was stored. Inside a caller transaction on MySQL, the second
+  call can still raise it. SQLite and PostgreSQL already returned the one
+  message.
+- Documentation and tests only. A new guide,
+  `docs/guides/inbox-redispatch.md`, shows a loop that you can copy to dispatch
+  inbox rows again after a crash. An inbox row is a row in your own table that
+  stores one inbound item, such as a webhook call, before an actor gets it.
+  `InboxItem.redispatch_pending(authorization_context:)` reads pending rows in
+  batches and calls `async(idempotency_key: "inbox:#{id}")` for each one, so a
+  crash after the dispatch and before the mark gives no second message. The
+  guide states the window: a second dispatch adds a second message after
+  `message_retention` prunes the first one. It also says what the loop does not
+  cover: failed messages (use dead-letter redrive), rejected messages, and
+  items that were never stored. No runtime change and no new API.
+
 ## 1.2.2 - 2026-12-07
 
 - A new Rails application can reach a checked, working actor without a file
@@ -19,30 +38,12 @@
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint
   twice. The checks, the messages, and the exit codes do not change.
-- On MySQL, two concurrent `async` or `sync` calls with the same
-  `idempotency_key` to one actor now both return the one message when neither
-  call runs inside a caller transaction. Before, the second call could raise
-  `ActiveRecord::RecordNotUnique` on `idx_so_messages_idempotency`, although no
-  second message was stored. Inside a caller transaction on MySQL, the second
-  call can still raise it. SQLite and PostgreSQL already returned the one
-  message.
 - Documentation and tests only. `docs/correctness.md` has a new recipe,
   "Observe fencing with two supervisors on SQLite", that you can copy to prove
   fencing for your own actors. `bundle exec rake fencing` runs it: when a
   supervisor resumes after a pause past its lease, its late commit raises
   `SolidObjects::LostActivation`. The recipe names each shortened setting and
   says that it proves SQLite behavior only. No runtime change.
-- Documentation and tests only. A new guide,
-  `docs/guides/inbox-redispatch.md`, shows a loop that you can copy to dispatch
-  inbox rows again after a crash. An inbox row is a row in your own table that
-  stores one inbound item, such as a webhook call, before an actor gets it.
-  `InboxItem.redispatch_pending(authorization_context:)` reads pending rows in
-  batches and calls `async(idempotency_key: "inbox:#{id}")` for each one, so a
-  crash after the dispatch and before the mark gives no second message. The
-  guide states the window: a second dispatch adds a second message after
-  `message_retention` prunes the first one. It also says what the loop does not
-  cover: failed messages (use dead-letter redrive), rejected messages, and
-  items that were never stored. No runtime change and no new API.
 - `bin/rails generate solid_objects:install` now writes a commented
   `authorize_message` and `authorize_query` example that binds `actor_type` and
   `actor_id` to the principal object in `authorization_context`. All six
