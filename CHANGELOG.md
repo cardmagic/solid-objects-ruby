@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- README: Good uses now lists three proven patterns (concurrency, restart
+  recovery, fencing), each linked to a runnable proof. Documentation only.
+
+## 1.2.2 - 2026-12-07
+
 - A new Rails application can reach a checked, working actor without a file
   edit. After `bin/rails generate solid_objects:install` and
   `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
@@ -17,8 +22,6 @@
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint
   twice. The checks, the messages, and the exit codes do not change.
-- README: Good uses now lists three proven patterns (concurrency, restart
-  recovery, fencing), each linked to a runnable proof. Documentation only.
 - Documentation and tests only. `docs/correctness.md` has a new recipe,
   "Observe fencing with two supervisors on SQLite", that you can copy to prove
   fencing for your own actors. `bundle exec rake fencing` runs it: when a
