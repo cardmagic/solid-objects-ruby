@@ -26,6 +26,16 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/transactional_outbox/outbox_message.rb",
       "examples/guides/transactional_outbox/checkout.rb",
       "examples/guides/transactional_outbox/solid_objects.rb"
+    ],
+    "docs/guides/turn-based-rooms.md" => [
+      "examples/guides/turn_based_rooms/memory_rooms.rb",
+      "examples/guides/turn_based_rooms/create_rooms.rb",
+      "examples/guides/turn_based_rooms/room.rb",
+      "examples/guides/turn_based_rooms/room_turn_sweep_job.rb",
+      "examples/compare/game_room/game_room.rb",
+      "examples/guides/turn_based_rooms/room_player.rb",
+      "examples/guides/turn_based_rooms/solid_objects.rb",
+      "examples/guides/turn_based_rooms/room_actions.rb"
     ]
   }.freeze
   BILLING_SYNC_EXAMPLES = [
@@ -81,13 +91,15 @@ class GuideDocumentsTest < ActiveSupport::TestCase
     assert_includes readme, "(docs/comparisons.md)"
   end
 
-  test "the README and the agent guide list every guide" do
+  test "the README, the agent guide, and the comparisons page list every guide" do
     readme = File.read(File.join(ROOT, "README.md"))
     agents = File.read(File.join(ROOT, "docs/agents.md"))
+    comparisons = File.read(File.join(ROOT, "docs/comparisons.md"))
 
     GUIDES.each_key do |guide|
       assert_includes readme, "(#{guide})"
       assert_includes agents, "(#{guide.delete_prefix("docs/")})"
+      assert_includes comparisons, "(#{guide.delete_prefix("docs/")})"
     end
   end
 end

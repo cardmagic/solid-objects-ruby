@@ -256,6 +256,7 @@ every claim in [`test/guides/`](test/guides/):
 - [Run jobs in order for each customer](docs/guides/ordered-jobs.md)
 - [Expiring reservations](docs/guides/expiring-reservations.md)
 - [Save state and queue work together](docs/guides/transactional-outbox.md)
+- [Keep turn-based room state through restarts](docs/guides/turn-based-rooms.md)
 
 ## Read more
 

@@ -4,6 +4,7 @@ require "database_test_helper"
 require "active_job"
 require "solid_objects/test_helper"
 require_relative "../../examples/guides/ordered_jobs/create_ledger_entries"
+require_relative "../../examples/guides/turn_based_rooms/create_rooms"
 
 ActiveJob::Base.queue_adapter = :test
 ActiveJob::Base.logger = Logger.new(nil)
@@ -40,10 +41,12 @@ module GuideSchema
       table.json :arguments, null: false
       table.datetime :delivered_at
     end
+
+    CreateRooms.new.migrate(:up) unless connection.table_exists?(:rooms)
   end
 
   def self.reset
-    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages" ].each do |table|
+    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages", "rooms" ].each do |table|
       ActiveRecord::Base.connection.execute("DELETE FROM #{table}")
     end
   end

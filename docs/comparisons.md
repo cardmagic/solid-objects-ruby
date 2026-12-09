@@ -14,6 +14,7 @@ Each page compares Solid Objects with one tool on one real task. The Solid Objec
 - [Run jobs in order for each customer in Rails](guides/ordered-jobs.md)
 - [Expiring reservations](guides/expiring-reservations.md)
 - [Save state and queue work together](guides/transactional-outbox.md)
+- [Keep turn-based room state through restarts](guides/turn-based-rooms.md)
 
 ## Status
 
