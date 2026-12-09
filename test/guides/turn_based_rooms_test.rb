@@ -179,6 +179,17 @@ class TurnBasedRoomsGuideTest < ActiveSupport::TestCase
     assert_empty room("room-1").skipped_turns
   end
 
+  test "a member of the room who is not in the player list cannot start it" do
+    assert_raises(SolidObjects::Unauthorized) do
+      RoomActions.start(player: @carol, room_id: "room-1", players: [ "alice", "bob" ])
+    end
+    assert_equal 0, SolidObjects::Message.where(actor_id: "room-1").count
+
+    start_room("room-1")
+
+    assert_equal [ "alice", "bob" ], room("room-1").players
+  end
+
   test "a caller outside the room cannot start it, move in it, or read it" do
     start_room("room-1")
 

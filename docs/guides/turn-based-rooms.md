@@ -214,7 +214,7 @@ RoomPlayer = Data.define(:player_id, :room_ids) do
 end
 ```
 
-The controller makes a `RoomPlayer` from the signed-in user. Room membership comes from the application's own data: `room_ids` lists the rooms that the user joined, from the application's own tables. Solid Objects does not keep room membership for you.
+The controller makes a `RoomPlayer` from the signed-in user. Room membership comes from the application's own data: `room_ids` lists the rooms that the user joined, from the application's own tables. The `players` list for `start` also comes from the application's seat data, not from the client. Solid Objects does not keep room membership for you.
 
 ```ruby
 SolidObjects.configure do |configuration|
@@ -226,10 +226,12 @@ SolidObjects.configure do |configuration|
 
   configuration.authorize_message = lambda do |operation:, arguments:, authorization_context:, **request|
     return false unless room_member.call(authorization_context:, **request)
-    return true if operation == "start"
+
+    player_arguments = arguments.symbolize_keys
+    return Array(player_arguments[:players]).include?(authorization_context.player_id) if operation == "start"
     return false unless operation == "play"
 
-    arguments.symbolize_keys[:player_id] == authorization_context.player_id
+    player_arguments[:player_id] == authorization_context.player_id
   end
   configuration.authorize_query = room_member
 end
@@ -238,7 +240,7 @@ end
 The policy does these checks:
 
 1. It denies an actor type other than `GameRoom`, a context that is not a `RoomPlayer`, and a player who is not a member of the room.
-2. It allows `start` for a member of the room.
+2. It allows `start` only when the `players` argument includes the authenticated player. A member of the room cannot start a game in which that member has no seat.
 3. It allows `play` only when the `player_id` argument is the authenticated player. One player cannot move for another.
 4. It denies every other operation. A caller cannot run `turn_timeout`. Only the runtime runs it, from the reminder, and a reminder delivery does not go through the policy.
 5. It allows a snapshot for a member of the room.
@@ -273,6 +275,7 @@ The tests:
 - "a player's async move, its status, and its result are allowed with the same context" calls `async`, then `status` and `result` with the same context.
 - "a caller who submits a move for another player is not authorized" expects `SolidObjects::Unauthorized` from `async` and from `sync`.
 - "a caller cannot run the turn timeout" expects `SolidObjects::Unauthorized`, also when the caller adds its own `player_id`.
+- "a member of the room who is not in the player list cannot start it" expects `SolidObjects::Unauthorized` and no message for the room.
 - "a caller outside the room cannot start it, move in it, or read it" expects `SolidObjects::Unauthorized` for each call.
 
 ## Reconnect: send the current room
@@ -324,7 +327,7 @@ The tests use a temporary SQLite database and need no other service. `bundle exe
 
 ## More information
 
-- [The example files](../../examples/guides/turn_based_rooms/room_actions.rb)
+- [The example files](../../examples/guides/turn_based_rooms/)
 - [The tests for this guide](../../test/guides/turn_based_rooms_test.rb)
 - [Correctness and delivery semantics](../correctness.md)
 - [Expiring reservations](expiring-reservations.md)

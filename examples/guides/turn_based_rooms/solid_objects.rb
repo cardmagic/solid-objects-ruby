@@ -9,10 +9,12 @@ SolidObjects.configure do |configuration|
 
   configuration.authorize_message = lambda do |operation:, arguments:, authorization_context:, **request|
     return false unless room_member.call(authorization_context:, **request)
-    return true if operation == "start"
+
+    player_arguments = arguments.symbolize_keys
+    return Array(player_arguments[:players]).include?(authorization_context.player_id) if operation == "start"
     return false unless operation == "play"
 
-    arguments.symbolize_keys[:player_id] == authorization_context.player_id
+    player_arguments[:player_id] == authorization_context.player_id
   end
   configuration.authorize_query = room_member
 end
