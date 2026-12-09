@@ -19,6 +19,8 @@
   runtime component must be configured", at boot. The default counts and the
   default `start` behavior do not change. See "Run a process with no roles" in
   `docs/operations.md`.
+- README: Good uses now lists three proven patterns (concurrency, restart
+  recovery, fencing), each linked to a runnable proof. Documentation only.
 
 ## 1.2.2 - 2026-12-07
 
