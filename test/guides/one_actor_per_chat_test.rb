@@ -113,7 +113,7 @@ class OneActorPerChatGuideTest < ActiveSupport::TestCase
     runtime.stop
     assert_equal [], follow_ups(chat_id)
 
-    pass_follow_up_deadline(chat_id)
+    SolidObjects::Reminder.where(actor_id: chat_id, operation: "follow_up").update_all(next_run_at: 1.minute.ago)
     runtime = start_runtime
     wait_for("the follow-up for turn-1") { follow_ups(chat_id).any? }
     runtime.stop
@@ -191,10 +191,6 @@ class OneActorPerChatGuideTest < ActiveSupport::TestCase
       end
       sleep 0.05
     end
-  end
-
-  def pass_follow_up_deadline(chat_id)
-    SolidObjects::Reminder.where(actor_id: chat_id, operation: "follow_up").update_all(next_run_at: 1.minute.ago)
   end
 
   def lose_first_result_of(effect_name)

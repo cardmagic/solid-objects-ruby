@@ -191,7 +191,11 @@ The test "a wake-up for an older turn changes nothing" fires the reminder of the
 Delivery is at least once in two places. The app makes each one safe.
 
 - The turn. The client makes a turn ID once for each message and sends the same ID on a retry. `ChatTurn.submit` puts it in the idempotency key. While the first message row exists, a repeated `async` call returns the existing message and enqueues nothing. Message rows stay for `message_retention`, 30 days by default. After that, a repeated call enqueues a new message, and the turn ID check at the start of `say` drops it. See [operations](../operations.md).
-- The reply. An effect can run more than once with the same `context.id`, for example when a worker stops after the model call and before it records the result. The handler stores each reply in `chat_replies` under `context.id`. A second delivery finds the stored reply and does not call the model again. If two deliveries overlap, the unique index refuses the second row, and the effect retries and finds the stored reply.
+- The reply. An effect can run more than once with the same `context.id`, for example when a worker stops after the handler and before it records the result. The handler stores each reply in `chat_replies` under `context.id`. A delivery that finds a stored reply uses it and does not call the model. The unique index keeps one reply row for each effect. It does not keep one model call:
+  - If a worker stops after the model call and before the reply row commits, the next delivery calls the model again.
+  - If two deliveries overlap, both call the model, and the unique index keeps one reply row.
+
+  If your model provider accepts an idempotency key, send `context.id` as that key. Then the provider can identify a repeated call.
 
 The tests:
 
@@ -227,13 +231,14 @@ The tests use a temporary SQLite database and need no other service. `bundle exe
 - The turns of one chat apply in send order, also when the caller sent them before a worker ran. A second chat keeps its own turns and order.
 - A turn ends before its reply. An effect applies the reply after the turn. A reply for an older turn is ignored.
 - A wake-up that falls due while the runtime is stopped runs once after a graceful restart on the same database.
-- The app makes at-least-once delivery safe. The same turn ID changes the chat once. The same effect delivered two times records one reply and calls the model once.
+- The app makes at-least-once delivery safe. The same turn ID changes the chat once. When an effect runs again after its first delivery stored the reply, the chat records one reply and the model runs once.
 - A caller who does not own the chat gets `SolidObjects::Unauthorized`.
 
 ## What the tests do not prove
 
 - The tests do not use a model provider, a network call, streaming, or a timeout. The model is a deterministic stand-in.
 - Solid Objects does not give exactly-once delivery. An effect can run more than once, so the handler must deduplicate with `context.id`.
+- The tests do not show one model call for each effect. A worker that stops before the reply row commits, or two deliveries that overlap, call the model again. The unique index keeps one reply row only. See the [crash matrix](../correctness.md#crash-matrix).
 - The tests do not stop a process in the middle of a turn. They show recovery after a graceful restart only. For a worker that stops during an effect, `bundle exec rake at_least_once` runs the existing proof. See [handler idempotency](../correctness.md#handler-idempotency).
 - The restart test runs the supervisor in the test process, not in a separate `solid_objects start` process.
 
