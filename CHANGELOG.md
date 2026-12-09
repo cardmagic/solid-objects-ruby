@@ -11,6 +11,9 @@
   `emit` with an idempotent effect consumer for that work. The architecture,
   security, and transactional outbox pages now name Active Job in the
   commit-action limit.
+
+## 1.2.2 - 2026-12-07
+
 - A new Rails application can reach a checked, working actor without a file
   edit. After `bin/rails generate solid_objects:install` and
   `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
