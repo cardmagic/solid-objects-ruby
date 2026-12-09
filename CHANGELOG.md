@@ -20,6 +20,8 @@
   `message_retention` prunes the first one. It also says what the loop does not
   cover: failed messages (use dead-letter redrive), rejected messages, and
   items that were never stored. No runtime change and no new API.
+- README: Good uses now lists three proven patterns (concurrency, restart
+  recovery, fencing), each linked to a runnable proof. Documentation only.
 
 ## 1.2.2 - 2026-12-07
 
