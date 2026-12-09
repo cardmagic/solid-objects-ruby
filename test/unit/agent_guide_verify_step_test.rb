@@ -2,34 +2,23 @@
 # rbs_inline: enabled
 
 require "test_helper"
+require "agent_guide_test_helper"
 require "rake"
 
 class AgentGuideVerifyStepTest < ActiveSupport::TestCase
+  include AgentGuideTestHelper
+
   ROOT = File.expand_path("../..", __dir__)
-  GUIDE = File.join(ROOT, "docs/agents.md")
-  PROOF_TASKS = %w[quickstart at_least_once fencing].freeze
+  PROOF_CLAIMS = {
+    "quickstart" => "exactly one buyer",
+    "at_least_once" => "the same `context.id`",
+    "fencing" => "SQLite only"
+  }.freeze
   LINK = /(?<!!)\[[^\]]*\]\(([^)\s]+)\)/
 
   # @rbs () -> String
-  def verify_step
-    File.read(GUIDE)[/^## 9\. Verify the implementation\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 9. Verify the implementation section")
-  end
-
-  # @rbs (Integer) -> String
-  def check(number)
-    verify_step[/^#{number}\. (.*?)(?=^#{number + 1}\. )/m, 1] || flunk("docs/agents.md step 9 has no check #{number}")
-  end
-
-  # @rbs (String) -> String
-  def ruby_block(markdown)
-    code = markdown[/^ *```ruby\n(.*?)^ *```$/m, 1] || flunk("no Ruby block in:\n#{markdown}")
-    indentation = code[/\A */]
-    code.gsub(/^#{indentation}/, "")
-  end
-
-  # @rbs () -> String
   def proofs
-    verify_step[/^- `bundle exec rake .*/m] || flunk("docs/agents.md step 9 lists no rake proofs")
+    agent_guide_verify_step[/^- `bundle exec rake .*/m] || flunk("docs/agents.md step 9 lists no rake proofs")
   end
 
   # @rbs (String) -> String
@@ -48,56 +37,67 @@ class AgentGuideVerifyStepTest < ActiveSupport::TestCase
     Rake.application = previous
   end
 
-  # @rbs (String) -> Array[String]
-  def anchors(path)
-    File.read(path).scan(/^#+ (.+)$/).flatten.map { |heading| heading.downcase.gsub(/[^a-z0-9 -]/, "").tr(" ", "-") }
+  # @rbs (String) -> String
+  def slug(heading)
+    heading.downcase.gsub(/[^a-z0-9 -]/, "").tr(" ", "-")
+  end
+
+  # @rbs (String) -> Hash[String, String]
+  def sections(path)
+    prose = File.read(path).gsub(/^ *```.*?^ *```$/m, "")
+    prose.split(/^(?=#+ )/).filter_map do |section|
+      heading = section[/\A#+ (.+)$/, 1]
+      [ slug(heading), section ] if heading
+    end.to_h
   end
 
   test "check 2 shows the base class from the development guide and says why it is needed" do
     development = File.read(File.join(ROOT, "docs/development.md"))
     base_class = development[/^Use an actor-specific base class:\n\n(```ruby\n.*?^```\n)/m, 1] || flunk("docs/development.md has no base class snippet")
 
-    assert_equal ruby_block(base_class), ruby_block(check(2))
-    assert_includes check(2).squish, "Rails transactional tests keep the connection in an outer transaction"
-    assert_includes check(2), "`SolidObjects::SyncInsideTransaction`"
+    assert_equal ruby_block(base_class), ruby_block(agent_guide_check(2))
+    assert_includes agent_guide_check(2).squish, "Rails transactional tests keep the connection in an outer transaction"
+    assert_includes agent_guide_check(2), "`SolidObjects::SyncInsideTransaction`"
   end
 
-  test "check 3 says that time travel does not move the database clock" do
-    assert_includes check(3).squish, "Rails time travel does not move the database clock that reminder claims use"
+  test "check 3 says that time travel does not move the database clock and names the now keyword" do
+    assert_includes agent_guide_check(3).squish,
+      "Rails time travel does not move the database clock that reminder claims use, so pass an explicit test instant to `run_due_reminders(now:)`."
   end
 
   test "step 9 names each proof task and the Rakefile defines it" do
-    named = verify_step.scan(/`bundle exec rake (\w+)`/).flatten.uniq
+    named = agent_guide_verify_step.scan(/`bundle exec rake (\w+)`/).flatten.uniq
     application = rakefile_tasks
 
-    assert_equal PROOF_TASKS.sort, named.sort
+    assert_equal PROOF_CLAIMS.keys.sort, named.sort
     named.each do |task|
       refute_nil application.lookup(task), "the Rakefile does not define #{task}"
     end
   end
 
-  test "each proof links to a section that exists" do
-    PROOF_TASKS.each do |task|
+  test "each proof links to a section that exists and repeats a claim of that section" do
+    PROOF_CLAIMS.each do |task, claim|
       links = proof(task).scan(LINK).flatten
 
       refute_empty links, "rake #{task} has no link"
+      assert_includes proof(task).squish, claim, "rake #{task} does not say #{claim}"
       links.each do |link|
         path, anchor = link.split("#", 2)
-        target = File.expand_path(path, File.dirname(GUIDE))
+        target = File.expand_path(path, File.dirname(AGENT_GUIDE))
 
         assert File.exist?(target), "rake #{task} links to missing #{path}"
-        assert_includes anchors(target), anchor, "rake #{task} links to missing section #{link}"
+        section = sections(target)[anchor] || flunk("rake #{task} links to missing section #{link}")
+        assert_includes section.squish, claim, "#{link} does not say #{claim}"
       end
     end
   end
 
   test "step 9 keeps the host application tests link" do
-    assert_includes verify_step, "(development.md#host-application-tests)"
-    assert_includes anchors(File.join(ROOT, "docs/development.md")), "host-application-tests"
+    assert_includes agent_guide_verify_step, "(development.md#host-application-tests)"
+    assert sections(File.join(ROOT, "docs/development.md")).key?("host-application-tests")
   end
 
-  test "the proofs do not claim more than their sources" do
-    assert_includes proof("fencing"), "SQLite only"
-    refute_match(/exactly[ -]once/i, verify_step)
+  test "the proofs do not claim exactly once" do
+    refute_match(/exactly[ -]once/i, agent_guide_verify_step)
   end
 end

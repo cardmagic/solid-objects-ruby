@@ -300,7 +300,7 @@ Do these checks before you report that the work is complete:
    ```
 
    Rails time travel does not move the database clock that reminder claims
-   use, so give the test instant to `run_due_reminders`.
+   use, so pass an explicit test instant to `run_due_reminders(now:)`.
 4. Start `bundle exec solid_objects start`, schedule a short reminder, and stop
    the process. Start it again after the deadline and confirm that the reminder
    ran.
@@ -314,9 +314,9 @@ The Solid Objects repository has three runnable proofs. Run them in a clone of
 that repository, not in your application:
 
 - `bundle exec rake quickstart` installs the built gem into a new Rails
-  application. It proves that concurrent calls to one actor commit one at a
-  time, that the state stays in SQL, and that a reminder that is due while
-  the runtime is stopped runs after a restart. See
+  application. It proves that concurrent holds on one event leave exactly one
+  buyer with the only ticket, that the durable state in SQL agrees, and that a
+  reminder that is due while the runtime is stopped runs after a restart. See
   [What the check proves](../examples/quickstart/README.md#what-the-check-proves).
 - `bundle exec rake at_least_once` crashes an effect worker after the sink
   write. It shows that the effect runs again with the same `context.id`, and

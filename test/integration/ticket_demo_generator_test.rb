@@ -2,6 +2,7 @@
 # rbs_inline: enabled
 
 require "database_test_helper"
+require "agent_guide_test_helper"
 require "rake"
 require "solid_objects/doctor"
 require "solid_objects/test_helper"
@@ -13,6 +14,7 @@ load File.expand_path("../../examples/quickstart/app/actors/ticket_sale.rb", __d
 
 class TicketDemoGeneratorTest < ActiveSupport::TestCase
   include SolidObjects::TestHelper
+  include AgentGuideTestHelper
 
   ROOT = File.expand_path("../..", __dir__)
   ACTOR = "app/actors/ticket_sale.rb"
@@ -135,7 +137,7 @@ class TicketDemoGeneratorTest < ActiveSupport::TestCase
       sale = TicketSale.ref("concert")
       sale.hold(buyer: "ada")
       assert_equal 0, sale.available
-      guide_lines = agent_guide_delayed_work_check
+      guide_lines = ruby_block(agent_guide_check(3))
 
       assert_equal DELAYED_WORK_CHECK, guide_lines, "docs/agents.md step 9 check 3 shows other lines"
       instance_eval(guide_lines, "docs/agents.md")
@@ -188,15 +190,6 @@ class TicketDemoGeneratorTest < ActiveSupport::TestCase
   # @rbs () -> String
   def loaded_actor_source
     File.read(File.join(ROOT, "examples/quickstart", ACTOR)).delete_prefix("# rbs_inline: enabled\n\n")
-  end
-
-  # @rbs () -> String
-  def agent_guide_delayed_work_check
-    guide = File.read(File.join(ROOT, "docs/agents.md"))
-    verify = guide[/^## 9\. Verify the implementation\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 9. Verify the implementation section")
-    check = verify[/^3\. (.*?)(?=^4\. )/m, 1] || flunk("docs/agents.md step 9 has no check 3")
-    code = check[/^ *```ruby\n(.*?)^ *```$/m, 1] || flunk("docs/agents.md step 9 check 3 has no Ruby block")
-    code.gsub(/^ {3}/, "")
   end
 
   # @rbs (String) -> String
