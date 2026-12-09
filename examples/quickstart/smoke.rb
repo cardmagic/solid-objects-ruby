@@ -19,6 +19,14 @@ class QuickstartSmoke
   ACTOR_PATH = File.join(QUICKSTART_ROOT, "app/actors/ticket_sale.rb")
   RECIPE_PATH = File.join(QUICKSTART_ROOT, "README.md")
   INITIALIZER = "config/initializers/solid_objects.rb"
+  TICKET_DEMO_GRANTS = "config/initializers/solid_objects_ticket_demo.rb"
+  DENY_ALL_WARNING = "WARN authorization: all five policies denied a neutral context; review the generated initializer before use"
+  TICKET_DEMO_RESULTS = [
+    %(PASS ada   => {"held" => true, "available" => 0}),
+    %(PASS grace => {"held" => false, "available" => 0}),
+    "PASS available => 0"
+  ].freeze
+  TICKET_DEMO_EXPLANATION = "bin/rails solid_objects:doctor still warns that all five policies denied a neutral context. That is expected."
   DEMO_GRANTS = {
     "configuration.authorize_message = ->(**) { false }" => "configuration.authorize_message = ->(**) { true }",
     "configuration.authorize_query = ->(**) { false }" => "configuration.authorize_query = ->(**) { true }"
@@ -41,6 +49,15 @@ class QuickstartSmoke
     include ActiveSupport::Testing::TimeHelpers
     travel_to(Time.current - 10.minutes + Integer(ARGV.fetch(2)).seconds) do
       puts JSON.generate(TicketSale.ref(ARGV.fetch(0)).hold(buyer: ARGV.fetch(1)))
+    end
+  RUBY
+
+  DENIED_PROGRAM = <<~RUBY
+    begin
+      TicketSale.ref("denied-check").hold(buyer: "ada")
+      puts "allowed"
+    rescue SolidObjects::Unauthorized
+      puts "denied"
     end
   RUBY
 
@@ -95,12 +112,15 @@ class QuickstartSmoke
     generate_application
     install_bundle(artifact)
     resolution = verify_resolution(artifact)
-    install_solid_objects(actor_source)
+    install_solid_objects
+    first_run = prove_first_run_without_edits(actor_source)
+    add_actor_by_hand(actor_source)
     concurrency = prove_concurrent_holds
     restart = prove_restart_recovery
     puts JSON.pretty_generate(
       artifact: { version: artifact.fetch(:version), sha256: artifact.fetch(:sha256), resolved_from: resolution.fetch("full_gem_path") },
       application: { rails: resolution.fetch("rails"), json: resolution.fetch("json") },
+      first_run:,
       concurrency:,
       restart:,
       seconds: (monotonic_now - @started_at).round(1)
@@ -191,12 +211,45 @@ class QuickstartSmoke
     resolution
   end
 
-  # @rbs (String) -> void
-  def install_solid_objects(actor_source)
+  # @rbs () -> void
+  def install_solid_objects
     run_in_application("generate", RbConfig.ruby, "bin/rails", "generate", "solid_objects:install")
     run_in_application("migrate", RbConfig.ruby, "bin/rails", "db:migrate")
     doctor = run_in_application("doctor", RbConfig.ruby, "bin/rails", "solid_objects:doctor")
-    prove("the doctor warns that every policy denies by default") { doctor.include?("all five policies denied") }
+    prove("the doctor warns that every policy denies by default") { doctor.include?(DENY_ALL_WARNING) }
+  end
+
+  # @rbs (String) -> { runs: Integer, events: Array[String?] }
+  def prove_first_run_without_edits(actor_source)
+    initializer = File.read(File.join(@application_path, INITIALIZER))
+    run_in_application("generate-ticket-demo", RbConfig.ruby, "bin/rails", "generate", "solid_objects:ticket_demo")
+    prove("the demo generator writes the README TicketSale actor") do
+      File.read(File.join(@application_path, "app/actors/ticket_sale.rb")) == actor_source
+    end
+    runs = (1..2).map do |number|
+      run_in_application("ticket-demo-#{number}", RbConfig.ruby, "bin/rails", "solid_objects:ticket_demo")
+    end
+    runs.each_with_index do |output, index|
+      TICKET_DEMO_RESULTS.each do |result|
+        prove("ticket demo run #{index + 1} prints #{result}") { output.include?(result) }
+      end
+      prove("ticket demo run #{index + 1} explains the doctor warning") { output.split.join(" ").include?(TICKET_DEMO_EXPLANATION) }
+    end
+    events = runs.map { |output| output[/^Event: (ticket-demo-\h+)\./, 1] }
+    prove("each ticket demo run uses a new event") { events.compact.uniq.length == runs.length }
+    prove("the demo leaves the generated initializer unchanged") do
+      File.read(File.join(@application_path, INITIALIZER)) == initializer
+    end
+    doctor = run_in_application("doctor-ticket-demo", RbConfig.ruby, "bin/rails", "solid_objects:doctor")
+    prove("the doctor still warns that every policy denies a neutral context") { doctor.include?(DENY_ALL_WARNING) }
+    File.delete(File.join(@application_path, TICKET_DEMO_GRANTS))
+    denied = rails_runner("ticket-demo-removed", DENIED_PROGRAM).lines.last.to_s.strip
+    prove("deleting the demo grants denies TicketSale again") { denied == "denied" }
+    { runs: runs.length, events: }
+  end
+
+  # @rbs (String) -> void
+  def add_actor_by_hand(actor_source)
     actor_path = File.join(@application_path, "app/actors/ticket_sale.rb")
     FileUtils.mkdir_p(File.dirname(actor_path))
     File.write(actor_path, actor_source)

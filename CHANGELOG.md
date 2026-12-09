@@ -2,10 +2,48 @@
 
 ## Unreleased
 
+- Documentation only. `docs/database-schema.md` now lists all twelve tables
+  that the migrations install. It adds sections for `effect_recoveries`,
+  `redrives`, and `administration_events`. It describes
+  `instances.completed_idempotency_keys`, `reminders.last_run_at`, and
+  `reminders.error_class`. It names the `latest`, `all`, and `skip` missed-work
+  policies. The cascading destruction section names each actor-owned table and
+  the three tables that are not actor-owned. No runtime change.
+
+## 1.2.2 - 2026-12-07
+
+- A new Rails application can reach a checked, working actor without a file
+  edit. After `bin/rails generate solid_objects:install` and
+  `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
+  and then `bin/rails solid_objects:ticket_demo`. The generator adds the README
+  `TicketSale` actor, demo-only grants for `TicketSale` messages and queries in
+  `config/initializers/solid_objects_ticket_demo.rb`, and the task. The task
+  holds the one ticket of a new event for two buyers and prints `PASS` or
+  `FAIL` for each checked result. Each run uses a new event, so a second run
+  prints the same result. A plain `solid_objects:install` still writes
+  policies that all deny, and deleting the demo grants file denies
+  `TicketSale` again. The README and the agent guide start with this path.
 - In a Rails application, `bin/rails solid_objects:doctor` now prints its
   report once. Before, the engine defined each Solid Objects rake task two
   times, so a healthy doctor run printed each check, warning, and fix hint
   twice. The checks, the messages, and the exit codes do not change.
+- Documentation and tests only. `docs/correctness.md` has a new recipe,
+  "Observe fencing with two supervisors on SQLite", that you can copy to prove
+  fencing for your own actors. `bundle exec rake fencing` runs it: when a
+  supervisor resumes after a pause past its lease, its late commit raises
+  `SolidObjects::LostActivation`. The recipe names each shortened setting and
+  says that it proves SQLite behavior only. No runtime change.
+- `bin/rails generate solid_objects:install` now writes a commented
+  `authorize_message` and `authorize_query` example that binds `actor_type` and
+  `actor_id` to the principal object in `authorization_context`. All six
+  generated policies still deny. The authorization guide adds a policy for a
+  background job or a service caller: the job passes an application
+  `ServicePrincipal` that knows its tenant and its operations, and the policy
+  denies an account of another tenant, another actor type, an operation that the
+  principal did not get, a `nil` context, and a string context. The README, the
+  agent guide, and the quickstart recipe now label their allow-all grants as
+  demo only and say to replace them before the app accepts actor IDs from a
+  caller. No runtime change.
 - Documentation only. The README now starts from an empty directory and pins
   the release: `rails new ticket_demo`, then
   `bundle add solid_objects --version "1.2.1"`, the install generator, the
@@ -16,13 +54,6 @@
   hold is now a `bin/rails console` session with the expected first-run
   results, in place of a controller snippet that a new application does not
   have. No runtime change.
-- Documentation only. `docs/database-schema.md` now lists all twelve tables
-  that the migrations install. It adds sections for `effect_recoveries`,
-  `redrives`, and `administration_events`. It describes
-  `instances.completed_idempotency_keys`, `reminders.last_run_at`, and
-  `reminders.error_class`. It names the `latest`, `all`, and `skip` missed-work
-  policies. The cascading destruction section names each actor-owned table and
-  the three tables that are not actor-owned. No runtime change.
 
 ## 1.2.1 - 2026-12-05
 

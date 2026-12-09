@@ -9,6 +9,13 @@
   [observability](observability.md).
 
 - Rails engine, install generator, migration, and CLI
+- A no-edit first run: the `solid_objects:ticket_demo` generator writes the
+  README `TicketSale` actor, demo-only grants for `TicketSale` messages and
+  queries, and a task that prints checked hold results on a new event. In CI,
+  `bundle exec rake quickstart` runs the generator once and then the task two times
+  in a new `rails new --minimal` SQLite application with the built gem. It does not
+  check PostgreSQL, MySQL, or Rails versions other than the one `rails new`
+  resolves.
 - A stable public API from version 1.0, with the limits in
   [versioning](versioning.md)
 - A turn that calls `schedule` and then calls no operation on the result fails
@@ -41,7 +48,12 @@
   preserving mailbox order and progress for other actors. Lease loss emits
   `activation.lost` with the message ID and attempt, including losses while
   saving a handler failure or rejection. There is no hard retry cap;
-  applications needing one must impose a stopping policy.
+  applications needing one must impose a stopping policy. `bundle exec rake
+  fencing` runs two `solid_objects start` processes on one SQLite file. It
+  pauses the first process past its lease with `SIGSTOP`, and checks that its
+  late commit raises `LostActivation` and that the actor state shows one
+  committed application of each message. It does not measure PostgreSQL or
+  MySQL timing.
 - Bounded activation passes, idle cache, hot-actor yield, and process records
 - At-least-once retries, terminal domain rejection, strict poison ordering,
   dead letters, and tail retry
