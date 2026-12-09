@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Documentation and tests only. A new guide,
+  `docs/guides/one-actor-per-chat.md`, shows one `ChatSession` actor for each
+  chat. The turns of a chat apply in send order, also when no worker runs. The
+  reply comes from an effect, so a turn ends at once, and a reply for an older
+  turn is ignored. A follow-up reminder that falls due while the runtime is
+  stopped runs once after a graceful restart on the same database. The test
+  stops and starts `SolidObjects::Supervisor` in the test process, the same
+  supervisor that `bundle exec solid_objects start` runs. A turn sent again
+  with the same turn ID, and an effect delivered again with the same
+  `context.id`, each apply once. Each `async` turn passes an
+  `authorization_context:` that the policy binds to the owner of the chat. The
+  model is a deterministic stand-in. Run `bundle exec ruby -Itest
+  test/guides/one_actor_per_chat_test.rb` to see the results. No runtime
+  change.
+
 ## 1.2.2 - 2026-12-07
 
 - A new Rails application can reach a checked, working actor without a file
@@ -25,20 +40,6 @@
   supervisor resumes after a pause past its lease, its late commit raises
   `SolidObjects::LostActivation`. The recipe names each shortened setting and
   says that it proves SQLite behavior only. No runtime change.
-- Documentation and tests only. A new guide,
-  `docs/guides/one-actor-per-chat.md`, shows one `ChatSession` actor for each
-  chat. The turns of a chat apply in send order, also when no worker runs. The
-  reply comes from an effect, so a turn ends at once, and a reply for an older
-  turn is ignored. A follow-up reminder that falls due while the runtime is
-  stopped runs once after a graceful restart on the same database. The test
-  stops and starts `SolidObjects::Supervisor` in the test process, the same
-  supervisor that `bundle exec solid_objects start` runs. A turn sent again
-  with the same turn ID, and an effect delivered again with the same
-  `context.id`, each apply once. Each `async` turn passes an
-  `authorization_context:` that the policy binds to the owner of the chat. The
-  model is a deterministic stand-in. Run `bundle exec ruby -Itest
-  test/guides/one_actor_per_chat_test.rb` to see the results. No runtime
-  change.
 - `bin/rails generate solid_objects:install` now writes a commented
   `authorize_message` and `authorize_query` example that binds `actor_type` and
   `actor_id` to the principal object in `authorization_context`. All six
