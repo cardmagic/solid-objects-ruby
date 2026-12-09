@@ -19,6 +19,9 @@
   runtime component must be configured", at boot. The default counts and the
   default `start` behavior do not change. See "Run a process with no roles" in
   `docs/operations.md`.
+
+## 1.2.2 - 2026-12-07
+
 - A new Rails application can reach a checked, working actor without a file
   edit. After `bin/rails generate solid_objects:install` and
   `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
