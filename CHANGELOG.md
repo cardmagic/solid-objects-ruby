@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.2 - 2026-12-07
+
 - A new Rails application can reach a checked, working actor without a file
   edit. After `bin/rails generate solid_objects:install` and
   `bin/rails db:migrate`, run `bin/rails generate solid_objects:ticket_demo`
