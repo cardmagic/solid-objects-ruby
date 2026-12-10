@@ -136,7 +136,7 @@ module SolidObjects
 
     # @rbs (?kind: String, ?metadata: Hash[String | Symbol, untyped]) -> Process
     def register(kind: "worker", metadata: {})
-      process_record = SolidObjects.database_adapter.with_lock_retry do
+      process_record = SolidObjects.database_adapter.transaction do
         now = SolidObjects.database_adapter.database_now
         Process.create!(
           id: SecureRandom.uuid,
