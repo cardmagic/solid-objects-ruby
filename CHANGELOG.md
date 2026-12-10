@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.3 - 2026-12-10
+
 - On SQLite, `solid_objects start` no longer exits when another connection
   holds the write lock while the process registers its workers, effect
   executors, broadcast executors, and reminder schedulers. Before, each
