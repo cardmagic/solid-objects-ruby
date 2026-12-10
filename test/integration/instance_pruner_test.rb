@@ -53,7 +53,41 @@ class InstancePrunerTest < ActiveSupport::TestCase
     assert_operator plan&.fetch("rows").to_i, :<, 20
   end
 
+  test "SQLite checks a candidate in its write transaction without a table scan" do
+    skip "requires a SQLite query plan" unless database_family == :sqlite
+
+    now = Time.utc(2026, 9, 16, 12)
+    SolidObjects.configuration.instance_retention_by_actor_type = { "expiry-test" => 30.days }
+    create_instance("unused-old", created_at: now - 31.days, last_used_at: nil)
+    connection = SolidObjects::Instance.connection
+
+    selects = selects_in_open_transactions(connection) do
+      assert_equal 1, SolidObjects::InstancePruner.new(now:).prune
+    end
+    plan = selects.flat_map do |sql, binds|
+      connection.select_all("EXPLAIN QUERY PLAN #{sql}", "EXPLAIN", binds).rows.map(&:last)
+    end
+
+    refute_empty plan
+    assert_empty plan.grep(/\ASCAN /), plan.join("\n")
+  end
+
   private
+
+  # @rbs (ActiveRecord::ConnectionAdapters::AbstractAdapter) { () -> void } -> Array[[String, Array[untyped]]]
+  def selects_in_open_transactions(connection, &block)
+    outer_transactions = connection.open_transactions
+    selects = []
+    subscriber = lambda do |*, payload|
+      next unless payload[:connection].equal?(connection)
+      next unless connection.open_transactions > outer_transactions
+      next unless payload[:sql].to_s.start_with?("SELECT")
+
+      selects << [ payload[:sql].to_s, payload[:binds].to_a ]
+    end
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record", &block)
+    selects
+  end
 
   # @rbs (String, created_at: Time, last_used_at: Time?) -> SolidObjects::Instance
   def create_instance(actor_id, created_at:, last_used_at:)
