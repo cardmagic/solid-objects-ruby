@@ -68,8 +68,12 @@ class ProcessRegistrationLockTest < ActiveSupport::TestCase
         end
       end
     end
+    holder = LockHolder.new(thread, release_signal)
     Timeout.timeout(5) { locked.pop }
-    LockHolder.new(thread, release_signal)
+    holder
+  rescue Timeout::Error
+    holder&.release
+    raise
   end
 
   def record_busy_retries(&on_retry)
