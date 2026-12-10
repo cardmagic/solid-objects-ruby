@@ -36,6 +36,21 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/turn_based_rooms/room_player.rb",
       "examples/guides/turn_based_rooms/solid_objects.rb",
       "examples/guides/turn_based_rooms/room_actions.rb"
+    ],
+    "docs/guides/one-actor-per-chat.md" => [
+      "examples/guides/one_actor_per_chat/create_chat_tables.rb",
+      "examples/guides/one_actor_per_chat/chat.rb",
+      "examples/guides/one_actor_per_chat/chat_reply.rb",
+      "examples/guides/one_actor_per_chat/chat_user.rb",
+      "examples/guides/one_actor_per_chat/chat_session.rb",
+      "examples/guides/one_actor_per_chat/stand_in_model.rb",
+      "examples/guides/one_actor_per_chat/solid_objects.rb",
+      "examples/guides/one_actor_per_chat/chat_turn.rb"
+    ],
+    "docs/guides/inbox-redispatch.md" => [
+      "examples/guides/inbox_redispatch/create_inbox_items.rb",
+      "examples/guides/inbox_redispatch/customer_balance.rb",
+      "examples/guides/inbox_redispatch/inbox_item.rb"
     ]
   }.freeze
   BILLING_SYNC_EXAMPLES = [

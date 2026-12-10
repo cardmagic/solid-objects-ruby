@@ -13,8 +13,65 @@
   with `reference.snapshot(authorization_context:)` and compares
   `turn_number` with the last turn it saw. Run `bundle exec ruby -Itest
   test/guides/turn_based_rooms_test.rb` to see the results. No runtime change.
+- Documentation and tests only. A new guide,
+  `docs/guides/one-actor-per-chat.md`, shows one `ChatSession` actor for each
+  chat. The turns of a chat apply in send order, also when no worker runs. The
+  reply comes from an effect, so a turn ends at once, and a reply for an older
+  turn is ignored. A follow-up reminder that falls due while the runtime is
+  stopped runs once after a graceful restart on the same database. The test
+  stops and starts `SolidObjects::Supervisor` in the test process, the same
+  supervisor that `bundle exec solid_objects start` runs. A turn sent again
+  with the same turn ID, and an effect delivered again with the same
+  `context.id`, each apply once. Each `async` turn passes an
+  `authorization_context:` that the policy binds to the owner of the chat. The
+  model is a deterministic stand-in. Run `bundle exec ruby -Itest
+  test/guides/one_actor_per_chat_test.rb` to see the results. No runtime
+  change.
+- On MySQL, two concurrent `async` or `sync` calls with the same
+  `idempotency_key` to one actor now both return the one message when neither
+  call runs inside a caller transaction. Before, the second call could raise
+  `ActiveRecord::RecordNotUnique` on `idx_so_messages_idempotency`, although no
+  second message was stored. Inside a caller transaction on MySQL, the second
+  call can still raise it. SQLite and PostgreSQL already returned the one
+  message.
+- Documentation and tests only. A new guide,
+  `docs/guides/inbox-redispatch.md`, shows a loop that you can copy to dispatch
+  inbox rows again after a crash. An inbox row is a row in your own table that
+  stores one inbound item, such as a webhook call, before an actor gets it.
+  `InboxItem.redispatch_pending(authorization_context:)` reads pending rows in
+  batches and calls `async(idempotency_key: "inbox:#{id}")` for each one, so a
+  crash after the dispatch and before the mark gives no second message. The
+  guide states the window: a second dispatch adds a second message after
+  `message_retention` prunes the first one. It also says what the loop does not
+  cover: failed messages (use dead-letter redrive), rejected messages, and
+  items that were never stored. No runtime change and no new API.
+- `solid_objects start --idle` and the new `config.allow_idle_supervisor`
+  setting (default `false`) let a process start with all four role counts at
+  zero and stay up until `INT` or `TERM`. Use it for a `Procfile` entry that has
+  no Solid Objects work in some environments, in place of a `sleep` command.
+  When the configuration sets the four counts to zero, set
+  `allow_idle_supervisor = true`, because each process that boots the app,
+  such as the web server, runs the boot check. `--idle` changes only the
+  `solid_objects start` process, so use it when the count options set the four
+  counts to zero, for example
+  `solid_objects start --idle --workers 0 --effect-workers 0 --broadcast-workers 0 --reminder-schedulers 0`.
+  The idle process claims no message, effect, reminder, or broadcast. It still
+  runs retention pruning and redrive advancement, it does not show in
+  `solid_objects status`, and it exits with status 0 on a signal. Without the
+  opt-in, all four counts at zero still raise `ArgumentError`, "at least one
+  runtime component must be configured", at boot. The default counts and the
+  default `start` behavior do not change. See "Run a process with no roles" in
+  `docs/operations.md`.
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
+- Documentation only.
+- Tests only, no behavior change. The test "a stale worker cannot release a
+  second worker's activation or repeat its commits" no longer fails now and
+  then on MySQL. The first worker's lease renewer could lock the instance row
+  at the moment the second worker claimed with SKIP LOCKED, so the second
+  worker skipped the row and processed 0 messages. The test now runs the first
+  worker's drain without a renewer thread, so the takeover does not depend on
+  timing.
 
 ## 1.2.2 - 2026-12-07
 

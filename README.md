@@ -60,19 +60,12 @@ walkthrough also needs SQLite 3.35 or newer and the `rails` command. Coding
 agents should follow the [agent guide](docs/agents.md), which gives each step
 in order.
 
-The commands below pin a release that does not have the
-`solid_objects:ticket_demo` generator yet. The next release adds it. Until
-then, `bin/rails generate solid_objects:ticket_demo` prints `Could not find
-generator`. Stop after `bin/rails db:migrate` and follow
-[An expiring ticket hold](#an-expiring-ticket-hold), which adds the actor and
-the grants by hand.
-
 From an empty directory:
 
 ```bash
 rails new ticket_demo
 cd ticket_demo
-bundle add solid_objects --version "1.2.1"
+bundle add solid_objects --version "1.2.2"
 bin/rails generate solid_objects:install
 bin/rails db:migrate
 bin/rails generate solid_objects:ticket_demo
@@ -257,6 +250,8 @@ every claim in [`test/guides/`](test/guides/):
 - [Expiring reservations](docs/guides/expiring-reservations.md)
 - [Save state and queue work together](docs/guides/transactional-outbox.md)
 - [Keep turn-based room state through restarts](docs/guides/turn-based-rooms.md)
+- [One actor per chat](docs/guides/one-actor-per-chat.md)
+- [Re-dispatch stored inbox rows after a crash](docs/guides/inbox-redispatch.md)
 
 ## Read more
 

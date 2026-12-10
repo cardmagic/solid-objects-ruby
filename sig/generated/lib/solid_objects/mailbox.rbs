@@ -22,6 +22,9 @@ module SolidObjects
 
     attr_reader database_adapter: untyped
 
+    # @rbs (String?) { () -> Message } -> Message
+    def with_idempotency_retry: (String?) { () -> Message } -> Message
+
     # @rbs () { () -> Message } -> Message
     def with_instance_retry: () { () -> Message } -> Message
 
