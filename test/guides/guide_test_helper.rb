@@ -4,6 +4,7 @@ require "database_test_helper"
 require "active_job"
 require "solid_objects/test_helper"
 require_relative "../../examples/guides/ordered_jobs/create_ledger_entries"
+require_relative "../../examples/guides/turn_based_rooms/create_rooms"
 require_relative "../../examples/guides/one_actor_per_chat/create_chat_tables"
 require_relative "../../examples/guides/inbox_redispatch/create_inbox_items"
 
@@ -45,10 +46,11 @@ module GuideSchema
 
     CreateInboxItems.new.migrate(:up) unless connection.table_exists?(:inbox_items)
     CreateChatTables.new.migrate(:up) unless connection.table_exists?(:chats)
+    CreateRooms.new.migrate(:up) unless connection.table_exists?(:rooms)
   end
 
   def self.reset
-    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages", "inbox_items", "chats", "chat_replies" ].each do |table|
+    [ "events", "accounts", "ledger_entries", "orders", "outbox_messages", "inbox_items", "chats", "chat_replies", "rooms" ].each do |table|
       ActiveRecord::Base.connection.execute("DELETE FROM #{table}")
     end
   end

@@ -3,6 +3,17 @@
 ## Unreleased
 
 - Documentation and tests only. A new guide,
+  `docs/guides/turn-based-rooms.md`, shows why a room and its turn timer in
+  process memory are lost on a restart, then the plain Rails fix (one row for
+  each room with `turn_number`, `turn_deadline`, `lock_version`, and a sweep
+  job), then the `GameRoom` actor. A due turn timeout runs once after the
+  runtime is stopped gracefully and started again on the same database. A
+  player policy binds the `player_id` argument to the `authorization_context:`
+  player and denies `turn_timeout` to every caller. A room member reconnects
+  with `reference.snapshot(authorization_context:)` and compares
+  `turn_number` with the last turn it saw. Run `bundle exec ruby -Itest
+  test/guides/turn_based_rooms_test.rb` to see the results. No runtime change.
+- Documentation and tests only. A new guide,
   `docs/guides/one-actor-per-chat.md`, shows one `ChatSession` actor for each
   chat. The turns of a chat apply in send order, also when no worker runs. The
   reply comes from an effect, so a turn ends at once, and a reply for an older

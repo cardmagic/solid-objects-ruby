@@ -27,6 +27,16 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/transactional_outbox/checkout.rb",
       "examples/guides/transactional_outbox/solid_objects.rb"
     ],
+    "docs/guides/turn-based-rooms.md" => [
+      "examples/guides/turn_based_rooms/memory_rooms.rb",
+      "examples/guides/turn_based_rooms/create_rooms.rb",
+      "examples/guides/turn_based_rooms/room.rb",
+      "examples/guides/turn_based_rooms/room_turn_sweep_job.rb",
+      "examples/compare/game_room/game_room.rb",
+      "examples/guides/turn_based_rooms/room_player.rb",
+      "examples/guides/turn_based_rooms/solid_objects.rb",
+      "examples/guides/turn_based_rooms/room_actions.rb"
+    ],
     "docs/guides/one-actor-per-chat.md" => [
       "examples/guides/one_actor_per_chat/create_chat_tables.rb",
       "examples/guides/one_actor_per_chat/chat.rb",
