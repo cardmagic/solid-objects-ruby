@@ -45,6 +45,12 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     section("An expiring ticket hold")
   end
 
+  # @rbs () -> String
+  def agent_guide_install
+    guide = File.read(File.join(ROOT, "docs/agents.md"))
+    guide[/^## 4\. Install\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 4. Install section")
+  end
+
   test "the installation starts from an empty directory and pins a released version" do
     version = pinned_version
 
@@ -100,9 +106,31 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     assert_includes roadmap, "`bundle exec rake quickstart` runs the generator once and then the task two times"
   end
 
+  test "the agent guide creates the application from an empty directory before it adds the gem" do
+    install = agent_guide_install
+    rails_new = install.index("\nrails new ticket_demo\n")
+    change_directory = install.index("\ncd ticket_demo\n")
+    bundle_add = install.index("\nbundle add solid_objects\n")
+
+    refute_nil rails_new, "step 4 does not run rails new ticket_demo"
+    refute_nil change_directory, "step 4 does not run cd ticket_demo"
+    refute_nil bundle_add, "step 4 does not run bundle add solid_objects"
+    assert_operator rails_new, :<, change_directory, "rails new ticket_demo must come before cd ticket_demo"
+    assert_operator change_directory, :<, bundle_add, "cd ticket_demo must come before bundle add solid_objects"
+  end
+
+  test "the agent guide says when to skip rails new and what to read for an older rails command" do
+    prose = agent_guide_install.squish
+
+    assert_includes prose, "From an empty directory, create the application first:"
+    assert_includes prose, "If the Rails application already exists, skip those two commands and start at `bundle add solid_objects`."
+    assert_includes prose, "`rails new` uses SQLite by default."
+    assert_includes prose, "If `bin/rails --version` prints a version older than 8.1.4, read [Installing and upgrading](operations.md#installing-and-upgrading) before you continue."
+    assert_includes File.read(File.join(ROOT, "docs/operations.md")), "\n## Installing and upgrading\n"
+  end
+
   test "the agent guide installs with the demo generator before it asks for a policy" do
-    guide = File.read(File.join(ROOT, "docs/agents.md"))
-    install = guide[/^## 4\. Install\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no ## 4. Install section")
+    install = agent_guide_install
 
     assert_includes install, <<~MARKDOWN
       ```bash

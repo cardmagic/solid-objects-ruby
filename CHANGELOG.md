@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Documentation only. Step 4 of the agent guide, `docs/agents.md`, now starts
+  from an empty directory, as the README does. It runs `rails new ticket_demo`
+  and `cd ticket_demo` before `bundle add solid_objects`, and says to skip
+  those two commands when the Rails application already exists. It also says
+  that `rails new` uses SQLite by default, and links Installing and upgrading
+  for a `rails` command older than 8.1.4.
 - Documentation only. Two docs are more precise about when something can
   happen. In `docs/operations.md`, an idle process no longer says that it stops
   within `shutdown_timeout`. `stop` waits in turn for the monitor, retention, and

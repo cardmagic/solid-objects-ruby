@@ -42,6 +42,21 @@ Solid Cable. It is not affiliated with Cloudflare.
 
 ## 4. Install
 
+From an empty directory, create the application first:
+
+```bash
+rails new ticket_demo
+cd ticket_demo
+```
+
+If the Rails application already exists, skip those two commands and start at
+`bundle add solid_objects`.
+
+`rails new` uses SQLite by default. If `bin/rails --version` prints a version
+older than 8.1.4, read
+[Installing and upgrading](operations.md#installing-and-upgrading) before you
+continue.
+
 ```bash
 bundle add solid_objects
 bin/rails generate solid_objects:install
