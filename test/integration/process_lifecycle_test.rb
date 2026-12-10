@@ -91,6 +91,31 @@ class ProcessLifecycleTest < ActiveSupport::TestCase
     assert_equal "stopped", process_record.reload.shutdown_state
   end
 
+  test "SQLite releases the rows of a stopped process through its owner indexes" do
+    skip "requires a SQLite query plan" unless database_family == :sqlite
+
+    connection = SolidObjects::Record.connection
+    owned_tables = [ SolidObjects::Instance.table_name, SolidObjects::Effect.table_name ]
+    with_index(connection, SolidObjects::Effect.table_name, :claimed_by) do
+      restoring_sqlite_statistics(connection) do
+        message = SolidObjects::Message.find(RecoveryActor.ref("owner-index").async.run.id)
+        insert_unowned_instances_and_effects(message)
+        connection.execute("ANALYZE")
+        process_registry = SolidObjects::ProcessRegistry.new
+        process_record = process_registry.register
+        SolidObjects::Lease.acquire(instance_id: message.instance_id, owner_id: process_record.id)
+        effect = create_claimed_effect(message, process_record)
+
+        plan = owned_table_plans(connection, owned_tables) { process_registry.stop }
+
+        assert_empty plan.grep(/\ASCAN (#{owned_tables.join("|")})\b/), plan.join("\n")
+        assert_nil message.instance.reload.activation_owner_id
+        assert_equal "pending", effect.reload.status
+        assert_nil effect.claimed_by
+      end
+    end
+  end
+
   test "caller process stops its registration on graceful shutdown" do
     caller_process = SolidObjects.caller_process
     process_record = caller_process.process_registry.process_record
@@ -101,6 +126,58 @@ class ProcessLifecycleTest < ActiveSupport::TestCase
   end
 
   private
+
+  def with_index(connection, table_name, column)
+    name = "test_#{table_name}_#{column}"
+    connection.add_index(table_name, column, name:) unless connection.index_exists?(table_name, column)
+    yield
+  ensure
+    connection.remove_index(table_name, column, name:, if_exists: true)
+  end
+
+  def insert_unowned_instances_and_effects(message)
+    now = Time.current
+    SolidObjects::Instance.insert_all!(Array.new(2_000) { |index|
+      { actor_type: "process-recovery", actor_id: "unowned-#{index}", state: {}, created_at: now, updated_at: now }
+    })
+    SolidObjects::Effect.insert_all!(Array.new(2_000) {
+      {
+        message_id: message.id, instance_id: message.instance_id, effect_id: SecureRandom.uuid, name: "work",
+        arguments: {}, status: "completed", max_attempts: 1, available_at: now, completed_at: now,
+        created_at: now, updated_at: now
+      }
+    })
+  end
+
+  def create_claimed_effect(message, process_record)
+    SolidObjects::Effect.create!(
+      message:,
+      instance: message.instance,
+      effect_id: SecureRandom.uuid,
+      name: "work",
+      arguments: {},
+      status: "processing",
+      max_attempts: 1,
+      available_at: Time.current,
+      claimed_by: process_record.id,
+      claimed_at: Time.current
+    )
+  end
+
+  def owned_table_plans(connection, table_names)
+    statements = []
+    subscriber = lambda do |*, payload|
+      sql = payload[:sql].to_s
+      next unless sql.match?(/\A(SELECT|UPDATE)\b/) && table_names.any? { |table_name| sql.include?(%("#{table_name}")) }
+
+      statements << [ sql, payload[:binds] ]
+    end
+    ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record") { yield }
+    refute_empty statements, "no statement on #{table_names.join(", ")} was captured"
+    statements.flat_map do |sql, binds|
+      connection.select_all("EXPLAIN QUERY PLAN #{sql}", "EXPLAIN", binds).rows.map(&:last)
+    end
+  end
 
   def create_process(last_heartbeat_at:)
     SolidObjects::Process.create!(
