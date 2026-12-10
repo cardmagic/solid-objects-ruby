@@ -9,6 +9,7 @@ class AuthorizationExamplesTest < ActiveSupport::TestCase
   PRINCIPAL = "examples/authorization/service_principal.rb"
   POLICY = "examples/authorization/solid_objects.rb"
   JOB = "examples/authorization/close_statement_job.rb"
+  CONTROLLER = "examples/application/app/controllers/application_controller.rb"
   POLICIES = %i[authorize_message authorize_query].freeze
   GUIDES = [ "README.md", *Dir.glob("{docs,examples}/**/*.md", base: ROOT) ].freeze
   ALLOW_ALL = "->(**) { true }"
@@ -31,10 +32,10 @@ class AuthorizationExamplesTest < ActiveSupport::TestCase
     load File.join(ROOT, POLICY)
   end
 
-  test "docs/authorization.md embeds the principal, the policy, and the job verbatim" do
+  test "docs/authorization.md embeds the principal, the policy, the job, and the controller verbatim" do
     document = File.read(File.join(ROOT, DOCUMENT))
 
-    [ PRINCIPAL, POLICY, JOB ].each do |example|
+    [ PRINCIPAL, POLICY, JOB, CONTROLLER ].each do |example|
       code = File.read(File.join(ROOT, example)).delete_prefix("# rbs_inline: enabled\n\n")
       assert document.include?("```ruby\n#{code}```"), "#{DOCUMENT} does not embed the current #{example}"
     end

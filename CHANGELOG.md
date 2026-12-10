@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- The example application in `examples/application/` now works with its own
+  policy. Before, every cart and chat room request failed. The controllers put
+  `authorization_context:` in the direct call form, which gives the policy no
+  context, so the policy denied each call. Also, `resource :cart` routed to a
+  `CartsController` that does not exist. The controllers now call
+  `sync(authorization_context: self)`, the cart route names `CartController`,
+  and a new `ApplicationController` answers a denied call with 403.
+- Documentation only. `docs/authorization.md` has a new section, "Answer a
+  denied call in a controller". It shows `rescue_from
+  SolidObjects::Unauthorized` with `head :forbidden`, and says that the gem
+  does not add this rescue to the host application. Step 5 of
+  `docs/agents.md` links to it.
 - On SQLite, `solid_objects start` no longer exits when another connection
   holds the write lock while the process registers its workers, effect
   executors, broadcast executors, and reminder schedulers. Before, each
