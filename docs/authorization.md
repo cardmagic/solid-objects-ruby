@@ -153,8 +153,9 @@ class ApplicationController < ActionController::Base
 end
 ```
 
-The engine controllers of the gem answer a denied call in the same way. For
-example, a component refresh that `authorize_query` denies gets 403.
+The component refresh and transmission endpoints of the engine also answer a
+denied call with 403. For example, a component refresh that `authorize_query`
+denies gets 403.
 
 The example application in `examples/application/` has this controller. Its
 `ChatRoomsController` takes the room ID from `params[:id]`. When the signed-in
