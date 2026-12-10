@@ -24,6 +24,9 @@ module SolidObjects
     private def self.polling_warning_mutex: () -> Mutex
 
     # @rbs (Process, Time) -> void
+    private def self.release_claimed_effects: (Process, Time) -> void
+
+    # @rbs (Process, Time) -> void
     private def self.cleanup_process: (Process, Time) -> void
 
     @process_record: Process?
