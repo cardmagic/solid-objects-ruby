@@ -5,6 +5,13 @@
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
 - Documentation only.
+- Tests only, no behavior change. The test "a stale worker cannot release a
+  second worker's activation or repeat its commits" no longer fails now and
+  then on MySQL. The first worker's lease renewer could lock the instance row
+  at the moment the second worker claimed with SKIP LOCKED, so the second
+  worker skipped the row and processed 0 messages. The test now runs the first
+  worker's drain without a renewer thread, so the takeover does not depend on
+  timing.
 
 ## 1.2.2 - 2026-12-07
 
