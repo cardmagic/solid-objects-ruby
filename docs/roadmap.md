@@ -41,6 +41,10 @@
   instead of 12. Concurrent creation causes no deadlock on SQLite, PostgreSQL,
   or MySQL. MySQL needs a shared read after a duplicate key, because it uses
   repeatable read. The tests count statements, and do not measure latency.
+  Concurrent enqueues with one idempotency key return the one message on all
+  three adapters. The exception is a call inside a caller transaction on
+  MySQL: its retry reads the same snapshot, so it can raise
+  `ActiveRecord::RecordNotUnique`. No second message is stored.
 - Activation leases, renewal between turns as well as in the renewal thread,
   unique activation tokens, generations, and
   fenced commits. Interrupted first attempts recover immediately; repeated
@@ -55,6 +59,12 @@
   committed application of each message. It does not measure PostgreSQL or
   MySQL timing.
 - Bounded activation passes, idle cache, hot-actor yield, and process records
+- An opt-in idle supervisor. `solid_objects start --idle` or
+  `allow_idle_supervisor` lets a process start with all four role counts at
+  zero and stay up until `INT` or `TERM`. Child-process tests on SQLite check
+  that it claims no due message, reminder, effect, or broadcast, that it still
+  runs retention and redrive, and that it exits with status 0. They do not run
+  on PostgreSQL or MySQL.
 - At-least-once retries, terminal domain rejection, strict poison ordering,
   dead letters, and tail retry
 - Transactional effects with success/failure actor messages carrying the
