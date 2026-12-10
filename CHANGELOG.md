@@ -9,7 +9,10 @@
   sends no message, and that there are no transactions across actor
   identities. The step 6 mistakes table and the step 10 troubleshooting table
   name `SolidObjects::ActorCallCycle`, the error for a synchronous call to
-  another actor from actor code, and give the `send_to` form. Step 7 lists
+  another actor from actor code, and give the `send_to` form. The turn with
+  that error retries until the message is a dead letter, so a direct caller
+  sees `SolidObjects::SyncTimeout`, or `SolidObjects::MessageFailed` if the
+  last attempt fails before the timeout. Step 7 lists
   `send_to` delivery as work for the runtime process. Run
   `bundle exec ruby -Itest test/guides/actor_messages_test.rb` to see the
   results. No runtime change.

@@ -77,16 +77,58 @@ class ActorMessagesGuideTest < ActiveSupport::TestCase
     assert_empty SolidObjects::Message.where(actor_type: PlayerTeams.actor_type)
   end
 
-  test "the agent guide names ActorCallCycle and the send_to form in its mistakes and troubleshooting tables" do
-    guide = File.read(File.join(ROOT, "docs/agents.md"))
-    mistakes = guide[/^Avoid these mistakes:\n(.*?)\n\n/m, 1] || flunk("docs/agents.md has no mistakes table")
-    troubleshooting = guide[/^## 10\. Troubleshooting\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no troubleshooting section")
-
-    [ mistakes, troubleshooting ].each do |table|
-      row = table.lines.find { |line| line.include?("SolidObjects::ActorCallCycle") }
-
-      assert row, "a table in docs/agents.md does not name SolidObjects::ActorCallCycle"
-      assert_includes row, SEND_TO_FORM
+  test "with the default retries, a direct caller sees SyncTimeout and the message records ActorCallCycle" do
+    assert_raises(SolidObjects::SyncTimeout) do
+      WaitingTeamRoster.ref("team-timeout").sync(timeout: 0.5).add_member(player_id: "ada")
     end
+
+    message = SolidObjects::Message.find_by!(actor_id: "team-timeout")
+    assert_equal "SolidObjects::ActorCallCycle", message.error.fetch("class")
+    refute message.dead?
+  end
+
+  test "the turn retries ActorCallCycle until the message is a dead letter" do
+    SolidObjects.configuration.retry_delay = ->(_attempt) { 0 }
+    message_reference = WaitingTeamRoster.ref("team-dead").async.add_member(player_id: "ada")
+
+    drain_solid_objects(roles: [ :actors ])
+
+    message = SolidObjects::Message.find(message_reference.id)
+    assert message.dead?
+    assert_equal SolidObjects.configuration.max_attempts, message.attempt_count
+    assert_equal "SolidObjects::ActorCallCycle", message.error.fetch("class")
+  end
+
+  test "the agent guide names ActorCallCycle and the send_to form in its mistakes and troubleshooting tables" do
+    [ mistakes_table, troubleshooting_table ].each do |table|
+      assert_includes actor_call_cycle_row(table), SEND_TO_FORM
+    end
+  end
+
+  test "the troubleshooting row names what a caller of the failed turn sees" do
+    row = actor_call_cycle_row(troubleshooting_table)
+
+    [ "`SolidObjects::SyncTimeout`", "`SolidObjects::MessageFailed`", "dead letter" ].each do |symptom|
+      assert_includes row, symptom
+    end
+  end
+
+  private
+
+  def agent_guide
+    File.read(File.join(ROOT, "docs/agents.md"))
+  end
+
+  def mistakes_table
+    agent_guide[/^Avoid these mistakes:\n(.*?)\n\n/m, 1] || flunk("docs/agents.md has no mistakes table")
+  end
+
+  def troubleshooting_table
+    agent_guide[/^## 10\. Troubleshooting\n(.*?)(?=^## )/m, 1] || flunk("docs/agents.md has no troubleshooting section")
+  end
+
+  def actor_call_cycle_row(table)
+    table.lines.find { |line| line.include?("SolidObjects::ActorCallCycle") } ||
+      flunk("a table in docs/agents.md does not name SolidObjects::ActorCallCycle")
   end
 end

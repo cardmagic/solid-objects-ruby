@@ -361,7 +361,7 @@ runs checks 2 and 4 against a new Rails application.
 | `SolidObjects::SyncTimeout` | The call did not finish in time. The message is still durable. Use its `message_reference` to wait for the result |
 | `SolidObjects::ApplicationWriteForbidden` | A handler wrote a model directly. Use `commit_action` or `emit` |
 | `SolidObjects::Rejected` | The actor called `reject`. This is a business result, not a retry |
-| `SolidObjects::ActorCallCycle` | Actor code called another actor and waited for the result, with a direct call or `sync`. Use `send_to(Other.ref(id)).operation(...)`. It stages the message and returns `nil` |
+| `SolidObjects::ActorCallCycle` in a message error or a dead letter. A direct caller sees `SolidObjects::SyncTimeout`, or `SolidObjects::MessageFailed` if the last attempt fails before the timeout | Actor code called another actor and waited for the result, with a direct call or `sync`. The turn fails and retries until the message is a dead letter. Use `send_to(Other.ref(id)).operation(...)`. It stages the message and returns `nil` |
 | `ArgumentError` from `ActiveSupport::JSON`, such as `unknown keyword: quirks_mode` | `json` 3.x with Active Support before 8.1.4. Upgrade Rails to 8.1.4 or newer, or pin `gem "json", "~> 2"` |
 
 ## 11. Guarantees to state correctly
