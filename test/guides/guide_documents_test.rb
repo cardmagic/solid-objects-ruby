@@ -36,6 +36,11 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/one_actor_per_chat/stand_in_model.rb",
       "examples/guides/one_actor_per_chat/solid_objects.rb",
       "examples/guides/one_actor_per_chat/chat_turn.rb"
+    ],
+    "docs/guides/inbox-redispatch.md" => [
+      "examples/guides/inbox_redispatch/create_inbox_items.rb",
+      "examples/guides/inbox_redispatch/customer_balance.rb",
+      "examples/guides/inbox_redispatch/inbox_item.rb"
     ]
   }.freeze
   BILLING_SYNC_EXAMPLES = [

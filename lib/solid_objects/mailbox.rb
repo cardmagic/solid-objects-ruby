@@ -18,17 +18,19 @@ module SolidObjects
         arguments,
         max_bytes: SolidObjects.configuration.max_payload_bytes
       )
-      message = with_instance_retry do
-        database_adapter.transaction do
-          enqueue_in_transaction(
-            reference:,
-            operation:,
-            arguments: normalized_arguments,
-            delivery_mode:,
-            available_at:,
-            idempotency_key:,
-            actor_class:
-          )
+      message = with_idempotency_retry(idempotency_key) do
+        with_instance_retry do
+          database_adapter.transaction do
+            enqueue_in_transaction(
+              reference:,
+              operation:,
+              arguments: normalized_arguments,
+              delivery_mode:,
+              available_at:,
+              idempotency_key:,
+              actor_class:
+            )
+          end
         end
       end
 
@@ -95,6 +97,15 @@ module SolidObjects
     private
 
     attr_reader :database_adapter
+
+    # @rbs (String?) { () -> Message } -> Message
+    def with_idempotency_retry(idempotency_key)
+      yield
+    rescue ActiveRecord::RecordNotUnique
+      raise unless idempotency_key
+
+      yield
+    end
 
     # @rbs () { () -> Message } -> Message
     def with_instance_retry

@@ -15,6 +15,7 @@ Problem guides compare the plain Rails fix with an actor and test each claim:
 - [Expiring reservations](guides/expiring-reservations.md)
 - [Save state and queue work together](guides/transactional-outbox.md)
 - [One actor per chat](guides/one-actor-per-chat.md)
+- [Re-dispatch stored inbox rows after a crash](guides/inbox-redispatch.md)
 
 ## 2. Package identity
 

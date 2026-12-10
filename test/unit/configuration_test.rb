@@ -23,6 +23,39 @@ class ConfigurationTest < ActiveSupport::TestCase
     assert_equal 1_000, configuration.prune_batch_size
   end
 
+  test "starts one of each role and keeps the idle supervisor opt-in off by default" do
+    configuration = SolidObjects::Configuration.new
+
+    assert_equal [ 1, 1, 1, 1 ], role_counts(configuration)
+    refute configuration.allow_idle_supervisor
+    refute configuration.idle_supervisor_allowed?
+  end
+
+  test "rejects four zero role counts without the idle supervisor opt-in" do
+    configuration = without_roles(SolidObjects::Configuration.new)
+
+    error = assert_raises(ArgumentError) { configuration.validate! }
+
+    assert_equal "at least one runtime component must be configured", error.message
+  end
+
+  test "accepts four zero role counts when allow_idle_supervisor is set" do
+    configuration = without_roles(SolidObjects::Configuration.new)
+    configuration.allow_idle_supervisor = true
+
+    assert_same configuration, configuration.validate!
+    assert configuration.idle_supervisor_allowed?
+  end
+
+  test "accepts four zero role counts when the command line allows an idle supervisor" do
+    configuration = SolidObjects::Configuration.new
+    configuration.allow_idle_supervisor_from_command_line
+    without_roles(configuration).allow_idle_supervisor = false
+
+    assert_same configuration, configuration.validate!
+    assert configuration.idle_supervisor_allowed?
+  end
+
   test "uses the refresh controller as the default component authorization context" do
     configuration = SolidObjects::Configuration.new
     controller = Object.new
@@ -81,5 +114,24 @@ class ConfigurationTest < ActiveSupport::TestCase
     error = assert_raises(ArgumentError) { configuration.validate! }
 
     assert_equal "idle_polling_interval must be positive", error.message
+  end
+
+  private
+
+  def role_counts(configuration)
+    [
+      configuration.worker_count,
+      configuration.effect_worker_count,
+      configuration.broadcast_worker_count,
+      configuration.reminder_scheduler_count
+    ]
+  end
+
+  def without_roles(configuration)
+    configuration.worker_count = 0
+    configuration.effect_worker_count = 0
+    configuration.broadcast_worker_count = 0
+    configuration.reminder_scheduler_count = 0
+    configuration
   end
 end

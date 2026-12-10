@@ -39,6 +39,8 @@ module SolidObjects
     # @rbs @effect_worker_count: Integer
     # @rbs @broadcast_worker_count: Integer
     # @rbs @reminder_scheduler_count: Integer
+    # @rbs @allow_idle_supervisor: bool
+    # @rbs @idle_supervisor_allowed_by_command_line: bool
     # @rbs @connects_to: Hash[Symbol, untyped]?
     # @rbs @instrumentation: event_observer?
     # @rbs @logger: untyped
@@ -112,6 +114,7 @@ module SolidObjects
       :transmission_actor_type_resolver
 
     attr_accessor :instrumentation #: event_observer?
+    attr_accessor :allow_idle_supervisor #: bool
 
     # @rbs @additional_components: Array[untyped]
     attr_reader :additional_components
@@ -155,6 +158,8 @@ module SolidObjects
       @effect_worker_count = 1
       @broadcast_worker_count = 1
       @reminder_scheduler_count = 1
+      @allow_idle_supervisor = false
+      @idle_supervisor_allowed_by_command_line = false
       @connects_to = nil
       @stream_signing_secret = nil
       @broadcast_adapter = nil
@@ -217,6 +222,16 @@ module SolidObjects
       end
     end
 
+    # @rbs () -> void
+    def allow_idle_supervisor_from_command_line
+      @idle_supervisor_allowed_by_command_line = true
+    end
+
+    # @rbs () -> bool
+    def idle_supervisor_allowed?
+      allow_idle_supervisor || @idle_supervisor_allowed_by_command_line
+    end
+
     # @rbs () -> self
     def validate!
       unless table_name_prefix.match?(/\A[a-z][a-z0-9_]*\z/)
@@ -238,7 +253,7 @@ module SolidObjects
       component_counts.each do |name, value|
         raise ArgumentError, "#{name} must not be negative" if value.negative?
       end
-      if component_counts.values.sum.zero?
+      if component_counts.values.sum.zero? && !idle_supervisor_allowed?
         raise ArgumentError, "at least one runtime component must be configured"
       end
 

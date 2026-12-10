@@ -124,6 +124,7 @@ class ActivationLeaseRecoveryTest < ActiveSupport::TestCase
   end
 
   test "a stale worker cannot release a second worker's activation or repeat its commits" do
+    pause_renewer_on_current_thread
     first_worker = SolidObjects::Worker.new
     second_worker = SolidObjects::Worker.new
     first = Counter.ref("takeover").async.increment
@@ -145,9 +146,30 @@ class ActivationLeaseRecoveryTest < ActiveSupport::TestCase
   ensure
     first_worker&.stop
     second_worker&.stop
+    restore_renewer
   end
 
   private
+
+  # Lease#renew takes FOR UPDATE on the instance row even after the lease has
+  # expired, and the second worker claims with FOR UPDATE SKIP LOCKED. A first
+  # worker renewer tick that overlaps the takeover would make the second worker
+  # skip the row and process 0 messages. The takeover here is driven by the
+  # clock jump, so the first worker's drain runs without a renewer thread; the
+  # second worker, on its own thread, keeps the real renewer.
+  def pause_renewer_on_current_thread
+    test_thread = Thread.current
+    real_new = SolidObjects::LeaseRenewer.method(:new)
+    inert = Object.new
+    inert.define_singleton_method(:around) { |&block| block.call }
+    SolidObjects::LeaseRenewer.define_singleton_method(:new) do |**arguments|
+      Thread.current.equal?(test_thread) ? inert : real_new.call(**arguments)
+    end
+  end
+
+  def restore_renewer
+    SolidObjects::LeaseRenewer.singleton_class.remove_method(:new)
+  end
 
   def instance
     SolidObjects::Instance.find_by!(actor_type: Counter.actor_type)

@@ -15,6 +15,7 @@ Each page compares Solid Objects with one tool on one real task. The Solid Objec
 - [Expiring reservations](guides/expiring-reservations.md)
 - [Save state and queue work together](guides/transactional-outbox.md)
 - [One actor per chat](guides/one-actor-per-chat.md)
+- [Re-dispatch stored inbox rows after a crash](guides/inbox-redispatch.md)
 
 ## Status
 
