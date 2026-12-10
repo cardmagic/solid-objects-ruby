@@ -2,8 +2,10 @@
 # rbs_inline: enabled
 
 require "database_test_helper"
+require "agent_guide_test_helper"
 require "rake"
 require "solid_objects/doctor"
+require "solid_objects/test_helper"
 require "tmpdir"
 require_relative "../../lib/generators/solid_objects/install_generator"
 require_relative "../../lib/generators/solid_objects/ticket_demo_generator"
@@ -11,6 +13,9 @@ require_relative "../../lib/generators/solid_objects/ticket_demo_generator"
 load File.expand_path("../../examples/quickstart/app/actors/ticket_sale.rb", __dir__)
 
 class TicketDemoGeneratorTest < ActiveSupport::TestCase
+  include SolidObjects::TestHelper
+  include AgentGuideTestHelper
+
   ROOT = File.expand_path("../..", __dir__)
   ACTOR = "app/actors/ticket_sale.rb"
   GRANTS = "config/initializers/solid_objects_ticket_demo.rb"
@@ -18,12 +23,14 @@ class TicketDemoGeneratorTest < ActiveSupport::TestCase
   INITIALIZER = "config/initializers/solid_objects.rb"
   DENY_ALL_WARNING = "all five policies denied a neutral context; review the generated initializer before use"
   ACTOR_ARGUMENTS = { actor_id: "concert", operation: "hold", arguments: {}, authorization_context: nil }.freeze
+  DELAYED_WORK_CHECK = <<~RUBY
+    assert_equal 1, run_due_reminders(now: 11.minutes.from_now)
+    assert_equal 1, drain_solid_objects(roles: [ :actors ])
+  RUBY
 
   test "writes the README TicketSale actor, demo-only grants, and the demo task" do
     in_demo_application do |directory|
-      expected_actor = File.read(File.join(ROOT, "examples/quickstart", ACTOR)).delete_prefix("# rbs_inline: enabled\n\n")
-
-      assert_equal expected_actor, File.read(File.join(directory, ACTOR))
+      assert_equal loaded_actor_source, File.read(File.join(directory, ACTOR))
       assert_match(/^# Demo only\./, File.read(File.join(directory, GRANTS)))
       assert_match(/^# Demo only\./, File.read(File.join(directory, TASK)))
     end
@@ -123,6 +130,24 @@ class TicketDemoGeneratorTest < ActiveSupport::TestCase
     end
   end
 
+  test "the delayed-work lines of the agent guide release a ticket hold" do
+    in_demo_application do |directory|
+      assert_equal loaded_actor_source, File.read(File.join(directory, ACTOR)), "the loaded TicketSale is not the generated actor"
+      load_initializers(directory, INITIALIZER, GRANTS)
+      sale = TicketSale.ref("concert")
+      sale.hold(buyer: "ada")
+      assert_equal 0, sale.available
+      guide_lines = ruby_block(agent_guide_check(3))
+
+      assert_equal DELAYED_WORK_CHECK, guide_lines, "docs/agents.md step 9 check 3 shows other lines"
+      instance_eval(guide_lines, "docs/agents.md")
+
+      state = sale.snapshot.to_h
+      assert_equal 1, state.fetch("available")
+      assert_empty state.fetch("holds")
+    end
+  end
+
   test "the demo task fails and names the mismatch when the actor gives an unexpected result" do
     in_demo_application do |directory|
       load_initializers(directory, INITIALIZER, GRANTS)
@@ -160,6 +185,11 @@ class TicketDemoGeneratorTest < ActiveSupport::TestCase
   # @rbs (String, *String) -> void
   def load_initializers(directory, *paths)
     paths.each { |path| load File.join(directory, path) }
+  end
+
+  # @rbs () -> String
+  def loaded_actor_source
+    File.read(File.join(ROOT, "examples/quickstart", ACTOR)).delete_prefix("# rbs_inline: enabled\n\n")
   end
 
   # @rbs (String) -> String
