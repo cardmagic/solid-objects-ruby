@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Documentation only. Step 6 of the agent guide, `docs/agents.md`, now shows
+  how one actor sends a message to another actor with
+  `send_to(Other.ref(id)).operation(...)`. It says that `send_to` stages the
+  delivery and returns `nil`, and that the message is not sent when the source
+  turn rolls back. The step 6 mistakes table and the step 10 troubleshooting
+  table now name `SolidObjects::ActorCallCycle`. A synchronous call from actor
+  code to another actor fails with this error.
 - Documentation only. Step 4 of the agent guide, `docs/agents.md`, now starts
   from an empty directory, as the README does. It runs `rails new ticket_demo`
   and `cd ticket_demo` before `bundle add solid_objects`, and says to skip
