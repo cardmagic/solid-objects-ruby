@@ -143,7 +143,39 @@ class RetentionTest < ActiveSupport::TestCase
     assert SolidObjects::Instance.exists?(instance.id)
   end
 
+  test "instance pruning preserves an actor that gets mailbox work after its selection" do
+    reference = ExpiringActor.ref("late-work")
+    reference.increment
+    instance = expiring_instance("late-work")
+    instance.update!(last_used_at: 31.days.ago)
+    SolidObjects.configuration.instance_retention_by_actor_type = {
+      "expiring-retention" => 30.days
+    }
+
+    pruned = after_candidate_selection(-> { reference.async(available_at: 1.day.from_now).increment }) do
+      SolidObjects::InstancePruner.new(now: Time.current).prune
+    end
+
+    assert_equal 0, pruned
+    assert SolidObjects::Instance.exists?(instance.id)
+  end
+
   private
+
+  def after_candidate_selection(work, &block)
+    candidate_selection = /\ASELECT\s+\W?solid_objects_instances\W?\.\W?id\W?\s+FROM/i
+    done = false
+    subscriber = lambda do |*, payload|
+      next if done
+      next unless payload[:sql].to_s.match?(candidate_selection)
+
+      done = true
+      work.call
+    end
+    result = ActiveSupport::Notifications.subscribed(subscriber, "sql.active_record", &block)
+    assert done, "the candidate selection was not captured"
+    result
+  end
 
   def expiring_instance(actor_id)
     SolidObjects::Instance.find_by!(
