@@ -595,6 +595,27 @@ them deterministic, bounded, and database-only. When Solid Objects uses a
 separate actor database, use `emit` and an idempotent effect consumer instead;
 two databases cannot share one transaction.
 
+An Active Job enqueue is database-only work only when the queue writes the job
+row through the turn's connection. A `SomeJob.perform_later` call in a commit
+action is not database-only when the Active Job backend stores jobs in another
+database, in Redis, or in memory. Rails 8 configures Solid Queue on a separate
+database by default. That job row commits or rolls back on its own: a turn that
+rolls back and runs again can leave the job queued, and a turn that commits can
+lose the job. Use `emit` with an idempotent effect consumer for that work.
+
+When a commit action enqueues a job and the queue does not write it through the
+turn's connection, Solid Objects logs a warning through
+`SolidObjects.configuration.logger`. The warning names the commit action and
+the job class, and it appears once for each pair in a process. It does not stop
+the turn or the enqueue. A job that Rails defers with
+`enqueue_after_transaction_commit` is reported too: Rails sends it to the queue
+after the turn commits, so a process that stops after the commit can lose it.
+
+The check counts every write through the turn's connection while Active Job
+enqueues the job. A `before_enqueue` or `around_enqueue` callback that writes an
+application record through that connection hides the warning, although the job
+row is still outside the turn's transaction.
+
 
 ## Reminders
 

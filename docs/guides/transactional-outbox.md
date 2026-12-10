@@ -110,6 +110,7 @@ end
 One successful turn commits the actor state, the staged effects, the same-database commit actions, the reminders, and the outbound messages together. Actor Ruby code and external I/O run outside the actor-state transaction.
 
 - `commit_action(:record_order, ...)` writes the `orders` row inside that transaction. A commit action requires Solid Objects and `ActiveRecord::Base` to share one connection pool. It can run again after a database rollback. Keep each commit action deterministic, bounded, and database-only.
+- A `perform_later` call in a commit action is not database-only when the Active Job backend stores jobs in another database. Rails 8 configures Solid Queue on a separate database by default, so the job row commits or rolls back on its own. Use `emit` with an idempotent effect consumer for that work. Solid Objects logs a warning once for each commit action and job class when the queue does not write the job through the turn's connection.
 - `emit(:request_shipment, ...)` stages an effect row in the same transaction. After the commit, an effect worker calls the handler outside any database transaction.
 - The handler passes `context.id` to the provider as the idempotency key. `context.id` is the effect ID. It stays the same on every attempt.
 - `on_success: :shipment_requested` sends the provider result back to the actor as a normal message.

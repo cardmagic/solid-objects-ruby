@@ -65,6 +65,15 @@
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
 - Documentation only.
+- A commit action that calls `SomeJob.perform_later` now logs a warning
+  through `SolidObjects.configuration.logger` when the queue does not write the
+  job through the turn's database connection. Rails 8 configures Solid Queue on
+  a separate database by default, so that job row commits or rolls back on its
+  own. The warning names the commit action and the job class, and it appears
+  once for each pair in a process. The turn and the enqueue do not change. Use
+  `emit` with an idempotent effect consumer for that work. The architecture,
+  security, and transactional outbox pages now name Active Job in the
+  commit-action limit.
 - Documentation only. `docs/database-schema.md` now lists all twelve tables
   that the migrations install. It adds sections for `effect_recoveries`,
   `redrives`, and `administration_events`. It describes

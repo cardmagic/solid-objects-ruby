@@ -77,7 +77,10 @@ Registered commit actions are privileged application code. They execute inside
 the fenced actor transaction and receive stored JSON arguments, so register
 only fixed names, validate record ownership again, and keep the block to
 bounded database work. Never perform network I/O or authorize solely from a
-record ID in commit-action arguments.
+record ID in commit-action arguments. An Active Job enqueue to a queue outside
+the shared database, such as the separate Solid Queue database that Rails 8
+configures by default, is not database work for this rule. Use `emit` with an
+idempotent effect consumer for that job.
 
 Actor destruction is not an administrative shortcut. Authorize tenancy and
 ownership explicitly in `authorize_destroy`; knowledge of an actor ID is never
