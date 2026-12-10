@@ -4,6 +4,8 @@ module SolidObjects
   class Supervisor
     MAXIMUM_RETENTION_BACKOFF_DOUBLINGS: ::Integer
 
+    @stopped: Thread::Queue
+
     @lifecycle: Thread::Mutex
 
     @retention: Thread?
@@ -37,6 +39,9 @@ module SolidObjects
     attr_reader threads: untyped
 
     attr_reader builders: untyped
+
+    # @rbs () -> bool
+    def idle?: () -> bool
 
     # A role that raises leaves its thread dead. Without replacement the
     # process keeps running while quietly doing less work, so the supervisor

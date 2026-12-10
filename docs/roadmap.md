@@ -59,6 +59,12 @@
   committed application of each message. It does not measure PostgreSQL or
   MySQL timing.
 - Bounded activation passes, idle cache, hot-actor yield, and process records
+- An opt-in idle supervisor. `solid_objects start --idle` or
+  `allow_idle_supervisor` lets a process start with all four role counts at
+  zero and stay up until `INT` or `TERM`. Child-process tests on SQLite check
+  that it claims no due message, reminder, effect, or broadcast, that it still
+  runs retention and redrive, and that it exits with status 0. They do not run
+  on PostgreSQL or MySQL.
 - At-least-once retries, terminal domain rejection, strict poison ordering,
   dead letters, and tail retry
 - Transactional effects with success/failure actor messages carrying the

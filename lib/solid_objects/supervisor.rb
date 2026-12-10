@@ -11,6 +11,7 @@ module SolidObjects
     # @rbs @cleaned_up_at: Float
     # @rbs @retention: Thread?
     # @rbs @lifecycle: Thread::Mutex
+    # @rbs @stopped: Thread::Queue
 
     # @rbs (?worker_count: Integer, ?effect_worker_count: Integer, ?broadcast_worker_count: Integer, ?reminder_scheduler_count: Integer) -> void
     def initialize(
@@ -33,12 +34,14 @@ module SolidObjects
       @retention = nil
       @redrive = nil
       @lifecycle = Thread::Mutex.new
+      @stopped = Thread::Queue.new
     end
 
     # @rbs () -> void
     def run
       start
       threads.each(&:join)
+      @stopped.pop if idle?
     ensure
       stop
     end
@@ -76,12 +79,18 @@ module SolidObjects
         release_wake_up
         @monitor = nil
         SolidObjects.instrument(:"supervisor.stopped", component_count: components.length)
+        @stopped.push(true)
       end
     end
 
     private
 
     attr_reader :components, :threads, :builders
+
+    # @rbs () -> bool
+    def idle?
+      components.empty? && SolidObjects.configuration.idle_supervisor_allowed?
+    end
 
     # A role that raises leaves its thread dead. Without replacement the
     # process keeps running while quietly doing less work, so the supervisor

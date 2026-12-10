@@ -20,8 +20,33 @@
   `message_retention` prunes the first one. It also says what the loop does not
   cover: failed messages (use dead-letter redrive), rejected messages, and
   items that were never stored. No runtime change and no new API.
+- `solid_objects start --idle` and the new `config.allow_idle_supervisor`
+  setting (default `false`) let a process start with all four role counts at
+  zero and stay up until `INT` or `TERM`. Use it for a `Procfile` entry that has
+  no Solid Objects work in some environments, in place of a `sleep` command.
+  When the configuration sets the four counts to zero, set
+  `allow_idle_supervisor = true`, because each process that boots the app,
+  such as the web server, runs the boot check. `--idle` changes only the
+  `solid_objects start` process, so use it when the count options set the four
+  counts to zero, for example
+  `solid_objects start --idle --workers 0 --effect-workers 0 --broadcast-workers 0 --reminder-schedulers 0`.
+  The idle process claims no message, effect, reminder, or broadcast. It still
+  runs retention pruning and redrive advancement, it does not show in
+  `solid_objects status`, and it exits with status 0 on a signal. Without the
+  opt-in, all four counts at zero still raise `ArgumentError`, "at least one
+  runtime component must be configured", at boot. The default counts and the
+  default `start` behavior do not change. See "Run a process with no roles" in
+  `docs/operations.md`.
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
+- Documentation only.
+- Tests only, no behavior change. The test "a stale worker cannot release a
+  second worker's activation or repeat its commits" no longer fails now and
+  then on MySQL. The first worker's lease renewer could lock the instance row
+  at the moment the second worker claimed with SKIP LOCKED, so the second
+  worker skipped the row and processed 0 messages. The test now runs the first
+  worker's drain without a renewer thread, so the takeover does not depend on
+  timing.
 
 ## 1.2.2 - 2026-12-07
 
