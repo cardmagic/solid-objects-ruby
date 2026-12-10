@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Documentation and tests only. A new guide,
+  `docs/guides/one-actor-per-chat.md`, shows one `ChatSession` actor for each
+  chat. The turns of a chat apply in send order, also when no worker runs. The
+  reply comes from an effect, so a turn ends at once, and a reply for an older
+  turn is ignored. A follow-up reminder that falls due while the runtime is
+  stopped runs once after a graceful restart on the same database. The test
+  stops and starts `SolidObjects::Supervisor` in the test process, the same
+  supervisor that `bundle exec solid_objects start` runs. A turn sent again
+  with the same turn ID, and an effect delivered again with the same
+  `context.id`, each apply once. Each `async` turn passes an
+  `authorization_context:` that the policy binds to the owner of the chat. The
+  model is a deterministic stand-in. Run `bundle exec ruby -Itest
+  test/guides/one_actor_per_chat_test.rb` to see the results. No runtime
+  change.
 - On MySQL, two concurrent `async` or `sync` calls with the same
   `idempotency_key` to one actor now both return the one message when neither
   call runs inside a caller transaction. Before, the second call could raise

@@ -27,6 +27,16 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/transactional_outbox/checkout.rb",
       "examples/guides/transactional_outbox/solid_objects.rb"
     ],
+    "docs/guides/one-actor-per-chat.md" => [
+      "examples/guides/one_actor_per_chat/create_chat_tables.rb",
+      "examples/guides/one_actor_per_chat/chat.rb",
+      "examples/guides/one_actor_per_chat/chat_reply.rb",
+      "examples/guides/one_actor_per_chat/chat_user.rb",
+      "examples/guides/one_actor_per_chat/chat_session.rb",
+      "examples/guides/one_actor_per_chat/stand_in_model.rb",
+      "examples/guides/one_actor_per_chat/solid_objects.rb",
+      "examples/guides/one_actor_per_chat/chat_turn.rb"
+    ],
     "docs/guides/inbox-redispatch.md" => [
       "examples/guides/inbox_redispatch/create_inbox_items.rb",
       "examples/guides/inbox_redispatch/customer_balance.rb",
@@ -86,13 +96,15 @@ class GuideDocumentsTest < ActiveSupport::TestCase
     assert_includes readme, "(docs/comparisons.md)"
   end
 
-  test "the README and the agent guide list every guide" do
+  test "the README, the agent guide, and the comparisons page list every guide" do
     readme = File.read(File.join(ROOT, "README.md"))
     agents = File.read(File.join(ROOT, "docs/agents.md"))
+    comparisons = File.read(File.join(ROOT, "docs/comparisons.md"))
 
     GUIDES.each_key do |guide|
       assert_includes readme, "(#{guide})"
       assert_includes agents, "(#{guide.delete_prefix("docs/")})"
+      assert_includes comparisons, "(#{guide.delete_prefix("docs/")})"
     end
   end
 end

@@ -249,6 +249,7 @@ every claim in [`test/guides/`](test/guides/):
 - [Run jobs in order for each customer](docs/guides/ordered-jobs.md)
 - [Expiring reservations](docs/guides/expiring-reservations.md)
 - [Save state and queue work together](docs/guides/transactional-outbox.md)
+- [One actor per chat](docs/guides/one-actor-per-chat.md)
 - [Re-dispatch stored inbox rows after a crash](docs/guides/inbox-redispatch.md)
 
 ## Read more
