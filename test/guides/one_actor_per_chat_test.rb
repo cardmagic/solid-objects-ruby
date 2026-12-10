@@ -86,7 +86,7 @@ class OneActorPerChatGuideTest < ActiveSupport::TestCase
     assert_equal 1, ChatReply.count
     assert_equal [ "Stand-in reply to: hello" ], replies(chat_id)
   ensure
-    restore_model
+    StandInModel.define_singleton_method(:reply_to, @original_reply_to) if @original_reply_to
   end
 
   test "the same turn ID sent twice changes the chat once" do
@@ -215,9 +215,5 @@ class OneActorPerChatGuideTest < ActiveSupport::TestCase
       original.call(text)
     end
     calls
-  end
-
-  def restore_model
-    StandInModel.define_singleton_method(:reply_to, @original_reply_to) if @original_reply_to
   end
 end
