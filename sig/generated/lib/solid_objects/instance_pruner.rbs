@@ -30,8 +30,8 @@ module SolidObjects
     # @rbs (Integer) -> bool
     def pending_work?: (Integer) -> bool
 
-    # @rbs () -> Array[ActiveRecord::Relation[untyped]]
-    def pending_work: () -> Array[ActiveRecord::Relation[untyped]]
+    # @rbs () -> Array[ActiveRecord::Relation[ReadyMessage | ClaimedMessage | Reminder | Effect | Broadcast | DeadLetter]]
+    def pending_work: () -> Array[ActiveRecord::Relation[ReadyMessage | ClaimedMessage | Reminder | Effect | Broadcast | DeadLetter]]
 
     # @rbs (ActiveRecord::Relation[Instance]) -> Integer
     def prune_relation: (ActiveRecord::Relation[Instance]) -> Integer

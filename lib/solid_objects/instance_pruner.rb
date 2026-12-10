@@ -53,7 +53,7 @@ module SolidObjects
       pending_work.any? { |work| work.where(instance_id:).exists? }
     end
 
-    # @rbs () -> Array[ActiveRecord::Relation[untyped]]
+    # @rbs () -> Array[ActiveRecord::Relation[ReadyMessage | ClaimedMessage | Reminder | Effect | Broadcast | DeadLetter]]
     def pending_work
       [
         ReadyMessage.all,
