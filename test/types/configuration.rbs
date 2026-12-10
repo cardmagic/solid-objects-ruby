@@ -1,0 +1,4 @@
+class ConfigurationConsumer
+  def allow_idle: (SolidObjects::Configuration) -> nil
+  def idle_allowed: (SolidObjects::Configuration) -> bool
+end
