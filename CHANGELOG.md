@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.5 - 2026-12-10
+
 - On SQLite, a process that stops, or that another process cleans up after it
   dies, no longer holds the write lock while it reads every effect. Before,
   `ProcessRegistry.deregister` released the effects of the process with one
