@@ -65,6 +65,13 @@
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
 - Documentation only.
+- Documentation only. `docs/database-schema.md` now lists all twelve tables
+  that the migrations install. It adds sections for `effect_recoveries`,
+  `redrives`, and `administration_events`. It describes
+  `instances.completed_idempotency_keys`, `reminders.last_run_at`, and
+  `reminders.error_class`. It names the `latest`, `all`, and `skip` missed-work
+  policies. The cascading destruction section names each actor-owned table and
+  the three tables that are not actor-owned. No runtime change.
 - Tests only, no behavior change. The test "a stale worker cannot release a
   second worker's activation or repeat its commits" no longer fails now and
   then on MySQL. The first worker's lease renewer could lock the instance row
