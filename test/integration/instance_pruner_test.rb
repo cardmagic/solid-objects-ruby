@@ -61,11 +61,13 @@ class InstancePrunerTest < ActiveSupport::TestCase
     create_instance("unused-old", created_at: now - 31.days, last_used_at: nil)
     connection = SolidObjects::Instance.connection
 
-    selects = selects_in_open_transactions(connection) do
-      assert_equal 1, SolidObjects::InstancePruner.new(now:).prune
-    end
-    plan = selects.flat_map do |sql, binds|
-      connection.select_all("EXPLAIN QUERY PLAN #{sql}", "EXPLAIN", binds).rows.map(&:last)
+    plan = without_sqlite_statistics(connection) do
+      selects = selects_in_open_transactions(connection) do
+        assert_equal 1, SolidObjects::InstancePruner.new(now:).prune
+      end
+      selects.flat_map do |sql, binds|
+        connection.select_all("EXPLAIN QUERY PLAN #{sql}", "EXPLAIN", binds).rows.map(&:last)
+      end
     end
 
     refute_empty plan
@@ -73,6 +75,18 @@ class InstancePrunerTest < ActiveSupport::TestCase
   end
 
   private
+
+  # @rbs [T] (ActiveRecord::ConnectionAdapters::AbstractAdapter) { () -> T } -> T
+  def without_sqlite_statistics(connection)
+    result = nil
+    restoring_sqlite_statistics(connection) do
+      database = connection.raw_connection
+      sqlite_statistics_tables(connection).each { |table| database.execute("DELETE FROM #{table}") }
+      database.execute("ANALYZE sqlite_schema")
+      result = yield
+    end
+    result
+  end
 
   # @rbs (ActiveRecord::ConnectionAdapters::AbstractAdapter) { () -> void } -> Array[[String, Array[untyped]]]
   def selects_in_open_transactions(connection, &block)
