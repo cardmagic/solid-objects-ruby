@@ -62,7 +62,13 @@ class GuideDocumentsTest < ActiveSupport::TestCase
     "docs/compare/good-job.md" => BILLING_SYNC_EXAMPLES,
     "docs/compare/temporal.md" => BILLING_SYNC_EXAMPLES + [ "examples/compare/game_room/game_room.rb" ]
   }.freeze
-  DOCUMENTS = GUIDES.merge(COMPARISONS).merge("docs/comparisons.md" => []).freeze
+  AGENT_GUIDE = {
+    "docs/agents.md" => [
+      "examples/agents/team_roster.rb",
+      "examples/agents/player_teams.rb"
+    ]
+  }.freeze
+  DOCUMENTS = GUIDES.merge(COMPARISONS).merge(AGENT_GUIDE).merge("docs/comparisons.md" => []).freeze
   DASHES = [ "–", "—" ].freeze
   LINK = /(?<!!)\[[^\]]*\]\(([^)\s]+)\)/
 

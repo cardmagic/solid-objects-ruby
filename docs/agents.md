@@ -214,6 +214,63 @@ Obey these rules in actor code:
   `solid_objects start` runs. Do not compute expiry from the clock in a query;
   read the state that the reminder committed.
 
+Send a message to another actor with `send_to`. This example adds players to a
+team. For each new player, `TeamRoster` sends a `joined` message to the
+`PlayerTeams` actor of that player:
+
+```ruby
+class TeamRoster < SolidObjects::Actor
+  MAX_MEMBERS = 3
+
+  attribute :members, default: -> { [] }
+
+  def add_members(player_ids:)
+    player_ids.each do |player_id|
+      next if members.include?(player_id)
+      reject(:team_full, "The team is full") if members.size >= MAX_MEMBERS
+
+      self.members = members + [ player_id ]
+      send_to(PlayerTeams.ref(player_id)).joined(team_id: actor_id)
+    end
+    members
+  end
+end
+```
+
+```ruby
+class PlayerTeams < SolidObjects::Actor
+  attribute :team_ids, default: -> { [] }
+
+  query :teams do
+    team_ids
+  end
+
+  def joined(team_id:)
+    return team_ids if team_ids.include?(team_id)
+
+    self.team_ids = team_ids + [ team_id ]
+  end
+end
+```
+
+These rules apply to `send_to(Other.ref(id)).operation(...)`:
+
+- It stages the message and returns `nil`. It does not wait for the other
+  actor, and it does not return the result of the operation.
+- The staged message commits with the turn of the sender. After that commit,
+  the runtime process from step 7 delivers it. In a test,
+  `drain_solid_objects` delivers it.
+- If the turn of the sender rolls back, the runtime does not send the staged
+  message. In the example, `reject(:team_full, ...)` rolls back the full turn.
+  No player gets a `joined` message from that turn. This includes a player
+  that the loop added before the `reject`.
+- There are no transactions across actor identities (see step 11).
+  `TeamRoster` commits before `PlayerTeams` runs `joined`. Delivery is at least
+  once, so `joined` ignores a team that it already has.
+
+[Architecture](architecture.md#effects-and-actor-to-actor-delivery) describes
+the outbox that delivers the message.
+
 Avoid these mistakes:
 
 | Mistake | Correct form |
@@ -223,6 +280,7 @@ Avoid these mistakes:
 | `id` inside an actor | `actor_id`. An actor has no `id` method |
 | A guessed cancel method, such as `cancel_reminder` | `unschedule(:expire, key: buyer)`. `unschedule_all(:expire)` cancels every key of one operation |
 | `register_effect(:name) { \|context, arguments\| ... }` | `register_effect(:name) { \|arguments, context\| ... }`. The arguments come first |
+| `Other.ref(id).operation(...)` or `Other.ref(id).sync.operation(...)` inside an actor | `send_to(Other.ref(id)).operation(...)`. A synchronous call to another actor fails the turn with `SolidObjects::ActorCallCycle` |
 
 [Reminders](reminders.md) and the [architecture guide](architecture.md) give
 the full actor API.
@@ -235,6 +293,7 @@ the caller. It needs no worker. These features need the runtime process:
 - Reminders from `schedule`.
 - `async` calls.
 - Effects from `emit` and their callbacks.
+- Messages from `send_to` to another actor.
 - Broadcasts to Action Cable.
 
 Start it beside the web process:
@@ -302,6 +361,7 @@ runs checks 2 and 4 against a new Rails application.
 | `SolidObjects::SyncTimeout` | The call did not finish in time. The message is still durable. Use its `message_reference` to wait for the result |
 | `SolidObjects::ApplicationWriteForbidden` | A handler wrote a model directly. Use `commit_action` or `emit` |
 | `SolidObjects::Rejected` | The actor called `reject`. This is a business result, not a retry |
+| `SolidObjects::ActorCallCycle` | Actor code called another actor and waited for the result, with a direct call or `sync`. Use `send_to(Other.ref(id)).operation(...)`. It stages the message and returns `nil` |
 | `ArgumentError` from `ActiveSupport::JSON`, such as `unknown keyword: quirks_mode` | `json` 3.x with Active Support before 8.1.4. Upgrade Rails to 8.1.4 or newer, or pin `gem "json", "~> 2"` |
 
 ## 11. Guarantees to state correctly

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Documentation and tests only. Step 6 of `docs/agents.md` now shows how one
+  actor sends a message to another:
+  `send_to(PlayerTeams.ref(player_id)).joined(team_id: actor_id)`. It says
+  that `send_to` stages the message and returns `nil`, that a rolled-back turn
+  sends no message, and that there are no transactions across actor
+  identities. The step 6 mistakes table and the step 10 troubleshooting table
+  name `SolidObjects::ActorCallCycle`, the error for a synchronous call to
+  another actor from actor code, and give the `send_to` form. Step 7 lists
+  `send_to` delivery as work for the runtime process. Run
+  `bundle exec ruby -Itest test/guides/actor_messages_test.rb` to see the
+  results. No runtime change.
 - Documentation only. Two docs are more precise about when something can
   happen. In `docs/operations.md`, an idle process no longer says that it stops
   within `shutdown_timeout`. `stop` waits in turn for the monitor, retention, and
