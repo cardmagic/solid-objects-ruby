@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- On SQLite, `SolidObjects::InstancePruner#prune` no longer holds the write
+  lock while it reads whole tables. Before, each instance that it deleted had
+  its own write transaction, and in that transaction the pruner checked the
+  instance again with subqueries that read every unfinished effect and every
+  undelivered broadcast. With many effects, each transaction held the lock for
+  seconds, the next one took it again at once, and other writers waited past
+  their busy timeout with `SQLite3::BusyException: database is locked`. The
+  pruner still selects its candidates with the same rules, outside a
+  transaction. In the transaction it now reads the instance and its pending
+  work through the `instance_id` indexes only. An instance that gets pending
+  work after its selection is still kept.
+- On SQLite, the process heartbeat of `solid_objects start` now retries a busy
+  write lock up to `config.lock_retry_attempts` times, as registration does
+  since 1.2.3. Before, a heartbeat that waited one busy timeout raised
+  `ActiveRecord::StatementTimeout`. The supervisor replaced the role, and a
+  second failure stopped the command with status 1. If the lock is still held
+  after the last attempt, the heartbeat raises as before.
+
 ## 1.2.3 - 2026-12-10
 
 - On SQLite, `solid_objects start` no longer exits when another connection
