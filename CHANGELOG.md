@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- On SQLite, `solid_objects start` no longer exits when another connection
+  holds the write lock while the process registers its workers, effect
+  executors, broadcast executors, and reminder schedulers. Before, each
+  registration waited one SQLite busy timeout and then the command exited with
+  status 1 and `ActiveRecord::StatementTimeout: SQLite3::BusyException:
+  database is locked`. This can happen during a deploy, while the old process
+  still stops. Registration now retries a busy lock up to
+  `config.lock_retry_attempts` times (default 10), as other writes outside a
+  `sync` call already do. Each attempt still waits the busy timeout of the
+  database connection. If the lock is still held after the last attempt, the
+  command exits as before.
 - The example application in `examples/application/` now works with its own
   policy. Before, every cart and chat room request failed. The controllers put
   `authorization_context:` in the direct call form, which gives the policy no
@@ -14,17 +25,6 @@
   SolidObjects::Unauthorized` with `head :forbidden`, and says that the gem
   does not add this rescue to the host application. Step 5 of
   `docs/agents.md` links to it.
-- On SQLite, `solid_objects start` no longer exits when another connection
-  holds the write lock while the process registers its workers, effect
-  executors, broadcast executors, and reminder schedulers. Before, each
-  registration waited one SQLite busy timeout and then the command exited with
-  status 1 and `ActiveRecord::StatementTimeout: SQLite3::BusyException:
-  database is locked`. This can happen during a deploy, while the old process
-  still stops. Registration now retries a busy lock up to
-  `config.lock_retry_attempts` times (default 10), as other writes outside a
-  `sync` call already do. Each attempt still waits the busy timeout of the
-  database connection. If the lock is still held after the last attempt, the
-  command exits as before.
 - Documentation only. Step 4 of the agent guide, `docs/agents.md`, now starts
   from an empty directory, as the README does. It runs `rails new ticket_demo`
   and `cd ticket_demo` before `bundle add solid_objects`, and says to skip
