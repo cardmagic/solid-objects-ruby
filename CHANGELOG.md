@@ -91,6 +91,12 @@
   `reminders.error_class`. It names the `latest`, `all`, and `skip` missed-work
   policies. The cascading destruction section names each actor-owned table and
   the three tables that are not actor-owned. No runtime change.
+- Documentation only. In `docs/operations.md`, the link to the state migration
+  and rolling-deployment guide in "Installing and upgrading" now opens
+  `docs/state-migrations.md`. Before, the link went to a page that does not
+  exist. A test now checks each relative link and each `#heading` link in the
+  root Markdown files and in each Markdown file under `docs/` and `examples/`.
+  No runtime change.
 - Tests only, no behavior change. The test "a stale worker cannot release a
   second worker's activation or repeat its commits" no longer fails now and
   then on MySQL. The first worker's lease renewer could lock the instance row

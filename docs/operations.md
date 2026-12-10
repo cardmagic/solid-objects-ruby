@@ -87,7 +87,7 @@ For production, back up the actor database and run new migrations before
 starting application or Solid Objects worker processes that require the new
 schema. Restart the web and Solid Objects worker fleet after the bundle and
 schema are current. For releases that change actor state versions, also follow
-the [state migration and rolling-deployment guide](docs/state-migrations.md);
+the [state migration and rolling-deployment guide](state-migrations.md);
 Rails schema migrations and actor state migrations are separate concerns.
 
 ### Host application tooling

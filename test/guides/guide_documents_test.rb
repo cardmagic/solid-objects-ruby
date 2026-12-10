@@ -65,6 +65,21 @@ class GuideDocumentsTest < ActiveSupport::TestCase
   DOCUMENTS = GUIDES.merge(COMPARISONS).merge("docs/comparisons.md" => []).freeze
   DASHES = [ "–", "—" ].freeze
   LINK = /(?<!!)\[[^\]]*\]\(([^)\s]+)\)/
+  FENCED_CODE = /^[ \t]*```.*?^[ \t]*```[ \t]*$/m
+  HEADING = /^ {0,3}\#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/
+  ANCHOR_PUNCTUATION = /[^\p{L}\p{M}\p{N}\p{Pc}\- ]/
+  LINKED_DOCUMENTS = (
+    %w[README.md CONTRIBUTING.md AGENTS.md CLAUDE.md CHANGELOG.md] +
+    Dir.glob("{docs,examples}/**/*.md", base: ROOT).sort
+  ).freeze
+
+  LINKED_DOCUMENTS.each do |document|
+    test "#{document} links only to files and headings that exist" do
+      broken_links = relative_links(document).reject { |link| link_resolves?(document, link) }
+
+      assert_empty broken_links, "#{document} links to missing #{broken_links.join(", ")}"
+    end
+  end
 
   DOCUMENTS.each do |guide, examples|
     test "#{guide} embeds each tested example file verbatim" do
@@ -81,17 +96,6 @@ class GuideDocumentsTest < ActiveSupport::TestCase
 
       DASHES.each do |dash|
         refute_includes source, dash, "#{guide} contains #{dash.unpack1("U").to_s(16)}"
-      end
-    end
-
-    test "#{guide} links only to files that exist" do
-      prose = File.read(File.join(ROOT, guide)).gsub(/^```.*?^```$/m, "")
-
-      prose.scan(LINK).flatten.each do |link|
-        next if link.start_with?("http://", "https://", "mailto:", "#")
-
-        target = File.expand_path(link.split("#").first, File.dirname(File.join(ROOT, guide)))
-        assert File.exist?(target), "#{guide} links to missing #{link}"
       end
     end
   end
@@ -116,5 +120,45 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       assert_includes agents, "(#{guide.delete_prefix("docs/")})"
       assert_includes comparisons, "(#{guide.delete_prefix("docs/")})"
     end
+  end
+
+  private
+
+  def relative_links(document)
+    prose(File.join(ROOT, document)).scan(LINK).flatten.reject do |link|
+      link.start_with?("http://", "https://", "mailto:")
+    end
+  end
+
+  def link_resolves?(document, link)
+    path, fragment = link.split("#", 2)
+    source = File.join(ROOT, document)
+    target = path.empty? ? source : File.expand_path(path, File.dirname(source))
+    return false unless File.exist?(target)
+    return true if fragment.nil? || File.extname(target) != ".md"
+
+    heading_anchors(target).include?(fragment)
+  end
+
+  def heading_anchors(path)
+    occurrences = {}
+    prose(path).scan(HEADING).flatten.each do |heading|
+      base = github_anchor(heading)
+      anchor = base
+      while occurrences.key?(anchor)
+        occurrences[base] += 1
+        anchor = "#{base}-#{occurrences[base]}"
+      end
+      occurrences[anchor] = 0
+    end
+    occurrences.keys
+  end
+
+  def github_anchor(heading)
+    heading.delete("`").downcase.gsub(ANCHOR_PUNCTUATION, "").tr(" ", "-")
+  end
+
+  def prose(path)
+    File.read(path).gsub(FENCED_CODE, "")
   end
 end
