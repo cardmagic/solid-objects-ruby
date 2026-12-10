@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.4 - 2026-12-10
+
 - On SQLite, `SolidObjects::InstancePruner#prune` no longer holds the write
   lock while it reads whole tables. Before, each instance that it deleted had
   its own write transaction, and in that transaction the pruner checked the
