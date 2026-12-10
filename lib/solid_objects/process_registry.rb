@@ -158,7 +158,7 @@ module SolidObjects
       return false unless process_record
       return false if heartbeat_recent?
 
-      updated = SolidObjects.database_adapter.with_lock_retry do
+      updated = SolidObjects.database_adapter.transaction do
         process_record.update(
           last_heartbeat_at: SolidObjects.database_adapter.database_now
         )
