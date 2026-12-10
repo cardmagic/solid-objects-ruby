@@ -41,6 +41,16 @@ class ExampleControllersTest < ActiveSupport::TestCase
     assert_equal [], state("denied_create_message")
   end
 
+  def self.check_run
+    @check_run ||= Dir.mktmpdir do |directory|
+      Open3.capture3(
+        { "SOLID_OBJECTS_DUMMY_DATABASE" => File.join(directory, "example_controllers.sqlite3") },
+        Gem.ruby,
+        File.expand_path("../dummy/example_controllers_check.rb", __dir__)
+      )
+    end
+  end
+
   private
 
   def assert_redirected(name, path)
@@ -53,14 +63,8 @@ class ExampleControllersTest < ActiveSupport::TestCase
   end
 
   def results
-    @results ||= Dir.mktmpdir do |directory|
-      output, error_output, status = Open3.capture3(
-        { "SOLID_OBJECTS_DUMMY_DATABASE" => File.join(directory, "example_controllers.sqlite3") },
-        Gem.ruby,
-        File.expand_path("../dummy/example_controllers_check.rb", __dir__)
-      )
-      assert status.success?, error_output
-      output.split("\n").to_h { |line| line.split("=", 2) }
-    end
+    output, error_output, status = self.class.check_run
+    assert status.success?, error_output
+    output.split("\n").to_h { |line| line.split("=", 2) }
   end
 end
