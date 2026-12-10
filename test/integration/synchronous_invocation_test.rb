@@ -934,7 +934,7 @@ class SynchronousInvocationTest < ActiveSupport::TestCase
       elapsed = nil
       attempts = 0
       subscription = ActiveSupport::Notifications.subscribe("sql.active_record") do |event|
-        attempts += 1 if process_write?(event.payload)
+        attempts += 1 if registration_attempt?(event.payload)
       end
       SolidObjects::Record.connection_pool.with_connection do |connection|
         suspend_sqlite_busy_wait(connection) do
@@ -965,9 +965,17 @@ class SynchronousInvocationTest < ActiveSupport::TestCase
     ActiveSupport::Notifications.unsubscribe(subscription) if subscription
   end
 
+  def registration_attempt?(payload)
+    process_write?(payload) || failed_begin?(payload)
+  end
+
   def process_write?(payload)
     payload.fetch(:sql).match?(/\A(?:INSERT|UPDATE)/) &&
       payload.fetch(:sql).include?(SolidObjects::Process.table_name)
+  end
+
+  def failed_begin?(payload)
+    payload[:exception].present? && payload.fetch(:sql).match?(/\ABEGIN\b/i)
   end
 
   def actor_instance(actor_id)

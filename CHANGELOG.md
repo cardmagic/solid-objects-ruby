@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- On SQLite, `solid_objects start` no longer exits when another connection
+  holds the write lock while the process registers its workers, effect
+  executors, broadcast executors, and reminder schedulers. Before, each
+  registration waited one SQLite busy timeout and then the command exited with
+  status 1 and `ActiveRecord::StatementTimeout: SQLite3::BusyException:
+  database is locked`. This can happen during a deploy, while the old process
+  still stops. Registration now retries a busy lock up to
+  `config.lock_retry_attempts` times (default 10), as other writes outside a
+  `sync` call already do. Each attempt still waits the busy timeout of the
+  database connection. If the lock is still held after the last attempt, the
+  command exits as before.
 - Documentation only. Step 6 of the agent guide, `docs/agents.md`, now shows
   how one actor sends a message to another actor with
   `send_to(Other.ref(id)).operation(...)`. It says that `send_to` stages the
