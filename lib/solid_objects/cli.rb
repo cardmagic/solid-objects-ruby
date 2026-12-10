@@ -13,9 +13,11 @@ module SolidObjects
     option :effect_workers, type: :numeric
     option :broadcast_workers, type: :numeric
     option :reminder_schedulers, type: :numeric
+    option :idle, type: :boolean, default: false, desc: "Stay up until a signal when every role count is zero"
 
     # @rbs () -> void
     def start
+      SolidObjects.configuration.allow_idle_supervisor_from_command_line if options[:idle]
       boot_application
       supervisor = Supervisor.new(
         worker_count: numeric_option(:workers, SolidObjects.configuration.worker_count),

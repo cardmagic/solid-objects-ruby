@@ -2,6 +2,8 @@
 
 module SolidObjects
   class Configuration
+    @allow_idle_supervisor: bool
+
     @reminder_scheduler_count: Integer
 
     @broadcast_worker_count: Integer
@@ -34,7 +36,7 @@ module SolidObjects
 
     @supervisor_monitor_interval: Float
 
-    @table_name_prefix: String
+    @shutdown_timeout: Float
 
     @transmission_actor_type_resolver: Proc
 
@@ -69,6 +71,10 @@ module SolidObjects
     @instrumentation: event_observer?
 
     @connects_to: Hash[Symbol, untyped]?
+
+    @idle_supervisor_allowed_by_command_line: bool
+
+    @table_name_prefix: String
 
     @polling_interval: Float
 
@@ -107,8 +113,6 @@ module SolidObjects
     @process_heartbeat_interval: Float
 
     @process_alive_threshold: Float
-
-    @shutdown_timeout: Float
 
     attr_accessor table_name_prefix: untyped
 
@@ -218,6 +222,8 @@ module SolidObjects
 
     attr_accessor instrumentation: event_observer?
 
+    attr_accessor allow_idle_supervisor: bool
+
     # @rbs @additional_components: Array[untyped]
     attr_reader additional_components: untyped
 
@@ -248,6 +254,12 @@ module SolidObjects
     # the caller can read the reason.
     # @rbs (untyped) -> void
     def validate_component!: (untyped) -> void
+
+    # @rbs () -> void
+    def allow_idle_supervisor_from_command_line: () -> void
+
+    # @rbs () -> bool
+    def idle_supervisor_allowed?: () -> bool
 
     # @rbs () -> self
     def validate!: () -> self
