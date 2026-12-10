@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Documentation only. Two docs are more precise about when something can
+  happen. In `docs/operations.md`, an idle process no longer says that it stops
+  within `shutdown_timeout`. `stop` waits in turn for the monitor, retention, and
+  redrive threads, and each wait can last the full `shutdown_timeout`, so
+  stopping can take about three times `shutdown_timeout`. In
+  `docs/guides/inbox-redispatch.md`, the idempotency window now says that
+  deleting the actor also deletes its messages: `solid_objects prune_instances --execute` deletes an
+  idle actor whose actor type sets `instance_retention_by_actor_type`, and
+  `reference.destroy` deletes the actor at once. A pending inbox row can then
+  dispatch again before `message_retention` passes.
 - Documentation and tests only. A new guide,
   `docs/guides/turn-based-rooms.md`, shows why a room and its turn timer in
   process memory are lost on a restart, then the plain Rails fix (one row for

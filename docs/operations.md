@@ -242,7 +242,10 @@ An idle process has these properties:
   does. It also releases the claims of dead processes, as every supervisor
   does.
 - It registers no process record, so `solid_objects status` does not show it.
-- On `INT` or `TERM`, it stops within `shutdown_timeout` and exits with status 0.
+- On `INT` or `TERM`, `stop` waits in turn for the monitor, retention, and
+  redrive threads. Each wait can last the full `shutdown_timeout`, so
+  stopping can take about three times `shutdown_timeout`. The process then
+  exits with status 0.
 
 Without the opt-in, all four role counts at zero in the configuration still
 raise `ArgumentError` with the message "at least one runtime component must be
