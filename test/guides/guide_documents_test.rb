@@ -26,6 +26,11 @@ class GuideDocumentsTest < ActiveSupport::TestCase
       "examples/guides/transactional_outbox/outbox_message.rb",
       "examples/guides/transactional_outbox/checkout.rb",
       "examples/guides/transactional_outbox/solid_objects.rb"
+    ],
+    "docs/guides/inbox-redispatch.md" => [
+      "examples/guides/inbox_redispatch/create_inbox_items.rb",
+      "examples/guides/inbox_redispatch/customer_balance.rb",
+      "examples/guides/inbox_redispatch/inbox_item.rb"
     ]
   }.freeze
   BILLING_SYNC_EXAMPLES = [

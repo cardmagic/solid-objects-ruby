@@ -14,6 +14,7 @@ Problem guides compare the plain Rails fix with an actor and test each claim:
 - [Run jobs in order for each customer](guides/ordered-jobs.md)
 - [Expiring reservations](guides/expiring-reservations.md)
 - [Save state and queue work together](guides/transactional-outbox.md)
+- [Re-dispatch stored inbox rows after a crash](guides/inbox-redispatch.md)
 
 ## 2. Package identity
 
