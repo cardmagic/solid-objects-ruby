@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- On SQLite, a process that stops, or that another process cleans up after it
+  dies, no longer holds the write lock while it reads every effect. Before,
+  `ProcessRegistry.deregister` released the effects of the process with one
+  `UPDATE` that combined `claimed_by = ?` with a `NOT IN` subquery. When the
+  statistics show nearly every effect unclaimed, which is the usual result of
+  `ANALYZE`, SQLite did not use an index on `claimed_by` for that statement
+  and scanned the whole effects table. With millions of effects the scan took
+  about 30 seconds, and every other writer waited. Deregistration now reads
+  the ids of the claimed effects through the index first, then updates those
+  rows by primary key, with the same conditions as before. This needs an
+  index on `effects.claimed_by`. MySQL creates one for the foreign key. The
+  migrations do not create one on SQLite or PostgreSQL, so there the lookup
+  still reads the table, as before.
+- On SQLite, `SolidObjects::InstancePruner#prune` no longer holds the write
+  lock while it reads whole tables. Before, each instance that it deleted had
+  its own write transaction, and in that transaction the pruner checked the
+  instance again with subqueries that read every unfinished effect and every
+  undelivered broadcast. With many effects, each transaction held the lock for
+  seconds, the next one took it again at once, and other writers waited past
+  their busy timeout with `SQLite3::BusyException: database is locked`. The
+  pruner still selects its candidates with the same rules, outside a
+  transaction. In the transaction it now reads the instance and its pending
+  work through the `instance_id` indexes only. An instance that gets pending
+  work after its selection is still kept.
+- On SQLite, the process heartbeat of `solid_objects start` now retries a busy
+  write lock up to `config.lock_retry_attempts` times, as registration does
+  since 1.2.3. Before, a heartbeat that waited one busy timeout raised
+  `ActiveRecord::StatementTimeout`. The supervisor replaced the role, and a
+  second failure stopped the command with status 1. If the lock is still held
+  after the last attempt, the heartbeat raises as before.
 - On SQLite, `solid_objects start` no longer exits when another connection
   holds the write lock while the process registers its workers, effect
   executors, broadcast executors, and reminder schedulers. Before, each
@@ -25,6 +55,13 @@
   SolidObjects::Unauthorized` with `head :forbidden`, and says that the gem
   does not add this rescue to the host application. Step 5 of
   `docs/agents.md` links to it.
+- Documentation only. Step 6 of the agent guide, `docs/agents.md`, now shows
+  how one actor sends a message to another actor with
+  `send_to(Other.ref(id)).operation(...)`. It says that `send_to` stages the
+  delivery and returns `nil`, and that the message is not sent when the source
+  turn rolls back. The step 6 mistakes table and the step 10 troubleshooting
+  table now name `SolidObjects::ActorCallCycle`. A synchronous call from actor
+  code to another actor fails with this error.
 - Documentation only. Step 4 of the agent guide, `docs/agents.md`, now starts
   from an empty directory, as the README does. It runs `rails new ticket_demo`
   and `cd ticket_demo` before `bundle add solid_objects`, and says to skip

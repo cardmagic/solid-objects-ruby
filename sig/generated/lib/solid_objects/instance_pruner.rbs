@@ -22,10 +22,16 @@ module SolidObjects
     attr_reader batch_size: untyped
 
     # @rbs () -> Array[ActiveRecord::Relation[Instance]]
-    def policy_relations: () -> Array[ActiveRecord::Relation[Instance]]
+    def expired_relations: () -> Array[ActiveRecord::Relation[Instance]]
 
-    # @rbs () -> ActiveRecord::Relation[Instance]
-    def prunable: () -> ActiveRecord::Relation[Instance]
+    # @rbs (ActiveRecord::Relation[Instance]) -> ActiveRecord::Relation[Instance]
+    def without_pending_work: (ActiveRecord::Relation[Instance]) -> ActiveRecord::Relation[Instance]
+
+    # @rbs (Integer) -> bool
+    def pending_work?: (Integer) -> bool
+
+    # @rbs () -> Array[ActiveRecord::Relation[ReadyMessage | ClaimedMessage | Reminder | Effect | Broadcast | DeadLetter]]
+    def pending_work: () -> Array[ActiveRecord::Relation[ReadyMessage | ClaimedMessage | Reminder | Effect | Broadcast | DeadLetter]]
 
     # @rbs (ActiveRecord::Relation[Instance]) -> Integer
     def prune_relation: (ActiveRecord::Relation[Instance]) -> Integer

@@ -231,11 +231,60 @@ Obey these rules in actor code:
   `solid_objects start` runs. Do not compute expiry from the clock in a query;
   read the state that the reminder committed.
 
-Avoid these mistakes:
+### Send a message to another actor
+
+Use `send_to` in actor code to send a message to another actor. This
+`PurchaseOrder` actor sends `reserve` to one `StockItem` actor for each item.
+Put each class in its own file in `app/actors/`:
+
+```ruby
+class PurchaseOrder < SolidObjects::Actor
+  attribute :items, default: -> { {} }
+
+  def place(items:)
+    items.each do |sku, quantity|
+      reject(:invalid_quantity, "Order at least one #{sku}") unless quantity.positive?
+
+      send_to(StockItem.ref(sku)).reserve(order_id: actor_id, quantity:)
+    end
+    self.items = items
+  end
+end
+```
+
+```ruby
+class StockItem < SolidObjects::Actor
+  attribute :reservations, default: -> { {} }
+
+  def reserve(order_id:, quantity:)
+    self.reservations = reservations.merge(order_id => quantity)
+  end
+
+  query :reserved do
+    reservations.values.sum
+  end
+end
+```
+
+- `send_to(StockItem.ref(sku)).reserve(...)` stages the delivery and returns
+  `nil`. The order does not wait for the stock item.
+- The source turn commits the staged message with its state. Then the runtime
+  process from [step 7](#7-run-the-runtime-process) delivers the message.
+- If the source turn rolls back, the staged message is not sent. Here, `reject`
+  for a later item rolls back the turn, so no `StockItem` gets a reservation.
+- There are no transactions across actor identities. See
+  [step 11](#11-guarantees-to-state-correctly). The stock item commits its own
+  turn. `reserve` stores one entry for each `order_id`, so it can run again.
+
+[Architecture](architecture.md#effects-and-actor-to-actor-delivery) describes
+the outbox that holds the staged message.
+
+### Avoid these mistakes
 
 | Mistake | Correct form |
 | --- | --- |
 | `schedule(at: deadline)` with no operation after it | `schedule(at: deadline, key: buyer).expire(buyer:)`. A `schedule` call with no operation after it fails the turn with `SolidObjects::ScheduleWithoutOperation` |
+| `Other.ref(id).operation(...)` or `Other.ref(id).sync.operation(...)` inside an actor | `send_to(Other.ref(id)).operation(...)`. A synchronous call to another actor from actor code fails the turn with `SolidObjects::ActorCallCycle` |
 | `reject "room full"` | `reject(:room_full, "The room is full")` |
 | `id` inside an actor | `actor_id`. An actor has no `id` method |
 | A guessed cancel method, such as `cancel_reminder` | `unschedule(:expire, key: buyer)`. `unschedule_all(:expire)` cancels every key of one operation |
@@ -355,6 +404,7 @@ that repository, not in your application:
 | `SolidObjects::SyncInsideTransaction` | The call ran inside an open transaction. Call the actor outside the transaction. In tests, include `SolidObjects::TestHelper` |
 | `SolidObjects::SyncTimeout` | The call did not finish in time. The message is still durable. Use its `message_reference` to wait for the result |
 | `SolidObjects::ApplicationWriteForbidden` | A handler wrote a model directly. Use `commit_action` or `emit` |
+| `SolidObjects::ActorCallCycle`, with the message "actors cannot synchronously wait for another actor" | Actor code called another actor synchronously, with a direct call or `sync`. Use `send_to(Other.ref(id)).operation(...)`, as step 6 shows |
 | `SolidObjects::Rejected` | The actor called `reject`. This is a business result, not a retry |
 | `ArgumentError` from `ActiveSupport::JSON`, such as `unknown keyword: quirks_mode` | `json` 3.x with Active Support before 8.1.4. Upgrade Rails to 8.1.4 or newer, or pin `gem "json", "~> 2"` |
 

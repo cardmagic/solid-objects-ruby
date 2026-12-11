@@ -15,10 +15,12 @@ class ProcessRegistrationLockTest < ActiveSupport::TestCase
 
   setup do
     @lock_retry_attempts = SolidObjects.configuration.lock_retry_attempts
+    @process_heartbeat_interval = SolidObjects.configuration.process_heartbeat_interval
   end
 
   teardown do
     SolidObjects.configuration.lock_retry_attempts = @lock_retry_attempts
+    SolidObjects.configuration.process_heartbeat_interval = @process_heartbeat_interval
   end
 
   test "registration waits for another writer to release the SQLite lock" do
@@ -54,7 +56,47 @@ class ProcessRegistrationLockTest < ActiveSupport::TestCase
     remove_busy_retry_recorder
   end
 
+  test "heartbeat waits for another writer to release the SQLite lock" do
+    skip "SQLite write locks" unless database_family == :sqlite
+
+    registry = registered_process_with_heartbeat_due
+    holder = hold_sqlite_write_lock
+    retries = record_busy_retries { holder.release }
+
+    heartbeat = with_immediate_sqlite_lock_failure { registry.heartbeat }
+
+    assert heartbeat
+    assert_equal [ 1 ], retries
+  ensure
+    holder&.release
+    remove_busy_retry_recorder
+  end
+
+  test "heartbeat gives up on a lock that is still held after every retry" do
+    skip "SQLite write locks" unless database_family == :sqlite
+
+    SolidObjects.configuration.lock_retry_attempts = 2
+    registry = registered_process_with_heartbeat_due
+    holder = hold_sqlite_write_lock
+    retries = record_busy_retries
+
+    error = assert_raises(ActiveRecord::ActiveRecordError) do
+      with_immediate_sqlite_lock_failure { registry.heartbeat }
+    end
+
+    assert_match(/locked/, error.message)
+    assert_equal [ 1, 2 ], retries
+  ensure
+    holder&.release
+    remove_busy_retry_recorder
+  end
+
   private
+
+  def registered_process_with_heartbeat_due
+    SolidObjects.configuration.process_heartbeat_interval = 0
+    SolidObjects::ProcessRegistry.new.tap(&:register)
+  end
 
   def hold_sqlite_write_lock
     locked = Queue.new

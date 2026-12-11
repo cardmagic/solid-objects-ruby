@@ -33,14 +33,7 @@ module SolidObjects
             process_id: nil,
             activation_token: nil
           )
-          Effect.where(claimed_by: process_record.id)
-            .where.not(effect_id: EffectRecovery.where.not(recovery_operation: nil).select(:effect_id))
-            .update_all(
-              status: "pending",
-              claimed_by: nil,
-              claimed_at: nil,
-              available_at: now
-            )
+          release_claimed_effects(process_record, now)
           Reminder.where(claimed_by: process_record.id).update_all(
             claimed_by: nil,
             claimed_at: nil
@@ -112,6 +105,21 @@ module SolidObjects
       end
 
       # @rbs (Process, Time) -> void
+      def release_claimed_effects(process_record, now)
+        claimed_effect_ids = Effect.where(claimed_by: process_record.id).pluck(:id)
+        return if claimed_effect_ids.empty?
+
+        Effect.where(id: claimed_effect_ids, claimed_by: process_record.id)
+          .where.not(effect_id: EffectRecovery.where.not(recovery_operation: nil).select(:effect_id))
+          .update_all(
+            status: "pending",
+            claimed_by: nil,
+            claimed_at: nil,
+            available_at: now
+          )
+      end
+
+      # @rbs (Process, Time) -> void
       def cleanup_process(process_record, now)
         deregister(process_record, now:)
         SolidObjects.instrument(
@@ -158,7 +166,7 @@ module SolidObjects
       return false unless process_record
       return false if heartbeat_recent?
 
-      updated = SolidObjects.database_adapter.with_lock_retry do
+      updated = SolidObjects.database_adapter.transaction do
         process_record.update(
           last_heartbeat_at: SolidObjects.database_adapter.database_now
         )
