@@ -1,7 +1,7 @@
 # rbs_inline: enabled
 
 Rails.application.routes.draw do
-  resource :cart, only: :show do
+  resource :cart, controller: "cart", only: :show do
     post :add_item
     post :remove_item
     post :change_quantity

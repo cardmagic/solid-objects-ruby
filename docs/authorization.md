@@ -138,6 +138,33 @@ arguments where relevant, and the context supplied by the caller. Avoid
 authorizing from arguments alone; bind the actor identity to the authenticated
 principal and tenant.
 
+## Answer a denied call in a controller
+
+When a policy denies a call, the call raises `SolidObjects::Unauthorized`. The
+gem does not rescue this error in the host application. Without a rescue,
+Rails answers 500. Add a `rescue_from` to `ApplicationController` and answer
+403:
+
+```ruby
+class ApplicationController < ActionController::Base
+  protect_from_forgery with: :exception
+
+  rescue_from SolidObjects::Unauthorized do
+    head :forbidden
+  end
+end
+```
+
+The component refresh and transmission endpoints of the engine also answer a
+denied call with 403. For example, a component refresh that `authorize_query`
+denies gets 403.
+
+The example application in `examples/application/` has this controller. Its
+`ChatRoomsController` takes the room ID from `params[:id]`. When the signed-in
+user names a room that the policy denies, the request answers 403, and the
+room does not change. Its `CartController` takes the cart ID from the
+signed-in user, so a request cannot name the cart of a different user.
+
 ## A service or background-job policy
 
 A background job or a service is also a caller. Give it a principal object that

@@ -175,6 +175,8 @@ ShoppingCart.ref(Current.user.id.to_s).add_item(
 )
 ```
 
+When a policy denies a call in a controller, [answer 403](authorization.md#answer-a-denied-call-in-a-controller).
+
 A background job or a service needs a principal object too, not a service
 name. [A service or background-job policy](authorization.md#a-service-or-background-job-policy)
 shows one. [Authorization policies](authorization.md) lists each policy and its

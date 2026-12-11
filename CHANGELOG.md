@@ -43,6 +43,18 @@
   `sync` call already do. Each attempt still waits the busy timeout of the
   database connection. If the lock is still held after the last attempt, the
   command exits as before.
+- The example application in `examples/application/` now works with its own
+  policy. Before, every cart and chat room request failed. The controllers put
+  `authorization_context:` in the direct call form, which gives the policy no
+  context, so the policy denied each call. Also, `resource :cart` routed to a
+  `CartsController` that does not exist. The controllers now call
+  `sync(authorization_context: self)`, the cart route names `CartController`,
+  and a new `ApplicationController` answers a denied call with 403.
+- Documentation only. `docs/authorization.md` has a new section, "Answer a
+  denied call in a controller". It shows `rescue_from
+  SolidObjects::Unauthorized` with `head :forbidden`, and says that the gem
+  does not add this rescue to the host application. Step 5 of
+  `docs/agents.md` links to it.
 - Documentation only. Step 6 of the agent guide, `docs/agents.md`, now shows
   how one actor sends a message to another actor with
   `send_to(Other.ref(id)).operation(...)`. It says that `send_to` stages the
