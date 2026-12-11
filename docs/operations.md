@@ -149,6 +149,17 @@ shutdown later. Registration itself never calls the block, so a component is
 free to need a database connection that the application does not have while it
 boots.
 
+## Choose a database layout
+
+Select the database from the hosts that run the processes. The web process and
+`bundle exec solid_objects start` are two processes that use one database. Each
+row names the pages that state its claim.
+
+| Layout | Use | Source |
+| --- | --- | --- |
+| All processes on one host, with one SQLite file | SQLite. It is correct for the same public contract, and it is best for development and modest single-host workloads. The web process and `solid_objects start` can share the file on that host. | [Compatibility and maturity](virtual-actors.md#compatibility-and-maturity), [Database coordination adapters](architecture.md#database-coordination-adapters), [Run the runtime process](agents.md#7-run-the-runtime-process), [Observe fencing with two supervisors on SQLite](correctness.md#observe-fencing-with-two-supervisors-on-sqlite) |
+| Processes on more than one host, or a SQLite file on a network filesystem | PostgreSQL 14 or newer, or MySQL 8.0 or newer with InnoDB. PostgreSQL is the high-concurrency reference backend. Rails opens a SQLite database in write-ahead logging (WAL) mode. All processes that use a WAL database must be on the same host, and WAL does not work over a network filesystem. | [Compatibility and maturity](virtual-actors.md#compatibility-and-maturity), [Database coordination adapters](architecture.md#database-coordination-adapters), [SQLite write-ahead logging](https://sqlite.org/wal.html) |
+
 ## Runtime
 
 Start all configured roles:
