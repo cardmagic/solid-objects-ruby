@@ -147,6 +147,8 @@ Rails answers 500. Add a `rescue_from` to `ApplicationController` and answer
 
 ```ruby
 class ApplicationController < ActionController::Base
+  protect_from_forgery with: :exception
+
   rescue_from SolidObjects::Unauthorized do
     head :forbidden
   end
