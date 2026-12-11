@@ -65,9 +65,10 @@ bin/rails generate solid_objects:ticket_demo
 bin/rails solid_objects:ticket_demo
 ```
 
+The `solid_objects:ticket_demo` generator is in solid_objects 1.2.2 and later.
 If `bin/rails generate solid_objects:ticket_demo` prints `Could not find
-generator`, the installed release does not have the demo generator yet. Skip
-the two demo commands, and do steps 5 and 6 by hand.
+generator`, the installed gem is older than 1.2.2. Skip the two demo commands,
+and do steps 5 and 6 by hand.
 
 The install generator adds an initializer and copies migrations into the
 application. The `solid_objects:ticket_demo` generator adds these three demo-only

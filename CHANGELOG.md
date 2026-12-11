@@ -68,6 +68,13 @@
   those two commands when the Rails application already exists. It also says
   that `rails new` uses SQLite by default, and links Installing and upgrading
   for a `rails` command older than 8.1.4.
+- Documentation only. Step 4 of the agent guide, `docs/agents.md`, and the
+  quickstart recipe, `examples/quickstart/README.md`, now say that the
+  `solid_objects:ticket_demo` generator is in solid_objects 1.2.2 and later.
+  Before, they said that the installed release "does not have the demo
+  generator yet", which read as if the current release did not have it. The
+  fallback stays: if the generator command prints `Could not find generator`,
+  the installed gem is older than 1.2.2, and the reader does the steps by hand.
 - Documentation only. Two docs are more precise about when something can
   happen. In `docs/operations.md`, an idle process no longer says that it stops
   within `shutdown_timeout`. `stop` waits in turn for the monitor, retention, and

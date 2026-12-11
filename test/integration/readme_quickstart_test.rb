@@ -13,7 +13,9 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
     "The next release adds it. Until then, `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`. " \
     "Stop after `bin/rails db:migrate` and follow [An expiring ticket hold](#an-expiring-ticket-hold), " \
     "which adds the actor and the grants by hand."
-  MISSING_GENERATOR_NOTE = "If `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`, the installed release does not have the demo generator yet."
+  MISSING_GENERATOR_NOTE = "The `solid_objects:ticket_demo` generator is in solid_objects 1.2.2 and later. " \
+    "If `bin/rails generate solid_objects:ticket_demo` prints `Could not find generator`, the installed gem is older than 1.2.2."
+  STALE_GENERATOR_NOTE = "does not have the demo generator yet"
 
   # @rbs () -> String
   def readme
@@ -81,12 +83,14 @@ class ReadmeQuickstartTest < ActiveSupport::TestCase
       "the note must come before the commands that it qualifies"
   end
 
-  test "the agent guide and the quickstart recipe say what to do when the demo generator is missing" do
+  test "the agent guide and the quickstart recipe name the first release with the demo generator and the fallback for older gems" do
     guide = File.read(File.join(ROOT, "docs/agents.md")).squish
     recipe = File.read(File.join(ROOT, "examples/quickstart/README.md")).squish
 
     assert_includes guide, "#{MISSING_GENERATOR_NOTE} Skip the two demo commands, and do steps 5 and 6 by hand."
     assert_includes recipe, "#{MISSING_GENERATOR_NOTE} Skip this section, and do steps 3 and 4."
+    refute_includes guide, STALE_GENERATOR_NOTE
+    refute_includes recipe, STALE_GENERATOR_NOTE
   end
 
   test "the installation names the demo-only files and how to remove the demo grants" do

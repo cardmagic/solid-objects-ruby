@@ -86,9 +86,10 @@ the generated initializer still denies every policy. Delete
 `config/initializers/solid_objects_ticket_demo.rb` and every policy denies
 again.
 
+The `solid_objects:ticket_demo` generator is in solid_objects 1.2.2 and later.
 If `bin/rails generate solid_objects:ticket_demo` prints `Could not find
-generator`, the installed release does not have the demo generator yet. Skip
-this section, and do steps 3 and 4.
+generator`, the installed gem is older than 1.2.2. Skip this section, and do
+steps 3 and 4.
 
 Steps 3 and 4 show the same result by hand.
 
