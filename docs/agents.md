@@ -40,6 +40,9 @@ Solid Cable. It is not affiliated with Cloudflare.
   InnoDB.
 - No Redis and no separate actor service.
 
+To select the database for processes on one host or on more than one host,
+read [Choose a database layout](operations.md#choose-a-database-layout).
+
 ## 4. Install
 
 From an empty directory, create the application first:
