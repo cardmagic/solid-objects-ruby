@@ -82,6 +82,10 @@
   generator yet", which read as if the current release did not have it. The
   fallback stays: if the generator command prints `Could not find generator`,
   the installed gem is older than 1.2.2, and the reader does the steps by hand.
+- Documentation only. The "Read more" list in the README now links
+  `docs/transmission.md`, "The transmit family". That page describes how one
+  runtime replays actor operations onto another runtime, for example from a
+  browser onto Rails actors.
 - Documentation only. Two docs are more precise about when something can
   happen. In `docs/operations.md`, an idle process no longer says that it stops
   within `shutdown_timeout`. `stop` waits in turn for the monitor, retention, and
