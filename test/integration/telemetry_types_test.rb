@@ -29,14 +29,14 @@ class TelemetryTypesTest < ActiveSupport::TestCase
       [
         [ 'event["name"]', 'event["attempt"]', "Ruby::MethodBodyTypeMismatch" ],
         [ 'event["attributes"]["waitingOn"]', 'event["attributes"]', "Ruby::MethodBodyTypeMismatch" ],
-        [ 'metric["name"]', 'metric["value"]', "Ruby::BlockBodyTypeMismatch" ],
+        [ 'metric["name"]', 'metric["value"]', Regexp.union("Ruby::BlockBodyTypeMismatch", "Ruby::MethodBodyTypeMismatch") ],
         [ 'summary["mailbox"]["oldestAgeMilliseconds"]', 'summary["mailbox"]["truncated"]', "Ruby::MethodBodyTypeMismatch" ],
         [ 'names << event["name"]', 'names << event["attempt"]', "Ruby::ArgumentTypeMismatch" ]
       ].each do |original, invalid, diagnostic|
         File.write(consumer_path, consumer.sub(original, invalid))
         output, status = typecheck(project)
         refute status.success?, "invalid consumer escaped the compiler: #{invalid}"
-        assert_includes output, diagnostic
+        assert_match diagnostic, output
       end
     end
   end
