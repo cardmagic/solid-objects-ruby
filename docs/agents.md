@@ -407,6 +407,7 @@ that repository, not in your application:
 | A reminder or `async` call does not run | The runtime process is not running. Start `bundle exec solid_objects start` |
 | `SolidObjects::SyncInsideTransaction` | The call ran inside an open transaction. Call the actor outside the transaction. In tests, include `SolidObjects::TestHelper` |
 | `SolidObjects::SyncTimeout` | The call did not finish in time. The message is still durable. Use its `message_reference` to wait for the result |
+| `SolidObjects::IdempotencyConflict` | The actor already has a message with this `idempotency_key:`, but with a different operation, different arguments, or a different call form (`async` or `sync`). To retry, repeat the same operation, arguments, and call form on the same actor. For a distinct request, use a new `idempotency_key:`. Each actor has its own keys, so the same key on another actor adds a separate message and does not raise this error |
 | `SolidObjects::ApplicationWriteForbidden` | A handler wrote a model directly. Use `commit_action` or `emit` |
 | `SolidObjects::ActorCallCycle`, with the message "actors cannot synchronously wait for another actor" | Actor code called another actor synchronously, with a direct call or `sync`. Use `send_to(Other.ref(id)).operation(...)`, as step 6 shows |
 | `SolidObjects::Rejected` | The actor called `reject`. This is a business result, not a retry |
