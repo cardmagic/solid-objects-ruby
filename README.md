@@ -265,6 +265,7 @@ every claim in [`test/guides/`](test/guides/):
 - [Reactive ERB](docs/realtime.md)
 - [Detailed architecture](docs/architecture.md)
 - [Maintenance and continuity](docs/maintenance.md)
+- [The transmit family](docs/transmission.md)
 - [Detailed documentation](docs/)
 
 The dashboard, benchmarks, migration cookbook, schema, and exhaustive API
