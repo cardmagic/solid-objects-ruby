@@ -117,6 +117,15 @@ class GuideDocumentsTest < ActiveSupport::TestCase
     assert_includes readme, "(docs/comparisons.md)"
   end
 
+  test "GUIDES names every Markdown file in docs/guides and no other file" do
+    guide_files = Dir.glob("docs/guides/*.md", base: ROOT).sort
+    unlisted_guides = guide_files - GUIDES.keys
+    missing_guides = GUIDES.keys - guide_files
+
+    assert_empty unlisted_guides, "GUIDES does not name these files in docs/guides: #{unlisted_guides.join(", ")}"
+    assert_empty missing_guides, "GUIDES names these files that are not in docs/guides: #{missing_guides.join(", ")}"
+  end
+
   test "the README, the agent guide, and the comparisons page list every guide" do
     readme = File.read(File.join(ROOT, "README.md"))
     agents = File.read(File.join(ROOT, "docs/agents.md"))
