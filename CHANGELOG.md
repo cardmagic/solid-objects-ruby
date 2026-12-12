@@ -50,6 +50,13 @@
   `CartsController` that does not exist. The controllers now call
   `sync(authorization_context: self)`, the cart route names `CartController`,
   and a new `ApplicationController` answers a denied call with 403.
+- Documentation only. `docs/operations.md` has a new section, "Choose a
+  database layout". Its table says to use SQLite when all processes run on one
+  host with one SQLite file. It says to use PostgreSQL or MySQL when the
+  processes run on more than one host, or when the SQLite file is on a network
+  filesystem, because Rails opens SQLite in WAL mode and WAL needs all
+  processes on one host. Each row links the page that states its claim. Step 3
+  of `docs/agents.md` links to the new section.
 - Documentation only. `docs/authorization.md` has a new section, "Answer a
   denied call in a controller". It shows `rescue_from
   SolidObjects::Unauthorized` with `head :forbidden`, and says that the gem
