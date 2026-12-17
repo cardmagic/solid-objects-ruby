@@ -112,8 +112,9 @@ Contributors and coding agents working in this repository follow these rules.
 7. **Evidence-gated "done".** Do not close work on prose alone. "Tests pass"
    needs test output, "UI works" needs a browser check or screenshot, and
    "bug fixed" needs the reproducing test passing.
-8. **Failures become harness.** When an agent repeats a mistake, commit the
-   missing rule, test, or hook into `AGENTS.md` through a normal pull request.
+8. **Failures become harness.** When an agent repeats a mistake, add the missing
+   rule to `AGENTS.md`, or add a regression test or hook in its proper location,
+   through a normal pull request.
    On repositories without Greptile, reviewers see only the contract, the
    diff, and the test output, never the writer's chat.
 
