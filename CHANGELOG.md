@@ -69,6 +69,12 @@
   turn rolls back. The step 6 mistakes table and the step 10 troubleshooting
   table now name `SolidObjects::ActorCallCycle`. A synchronous call from actor
   code to another actor fails with this error.
+- Documentation only. The step 10 troubleshooting table of the agent guide,
+  `docs/agents.md`, now lists `SolidObjects::IdempotencyConflict`. A call
+  raises this error when it reuses an `idempotency_key:` on the same actor with
+  a different operation, different arguments, or a different call form (`async`
+  or `sync`). The row says to repeat the same call for a retry and to use a new
+  key for a distinct request.
 - Documentation only. Step 4 of the agent guide, `docs/agents.md`, now starts
   from an empty directory, as the README does. It runs `rails new ticket_demo`
   and `cd ticket_demo` before `bundle add solid_objects`, and says to skip
