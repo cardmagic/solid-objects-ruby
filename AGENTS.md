@@ -83,6 +83,40 @@ Target Ruby 3.3+ and Rails 7.1+. Use two-space indentation and let Standard Ruby
 
 Every owned Ruby file must enable inline RBS with `# rbs_inline: enabled`; annotate methods and instance variables using `# @rbs`. Keep database behavior portable across SQLite, PostgreSQL, and MySQL. Model queue state through table membership rather than partial indexes.
 
+## Coding and multi-agent harness rules
+
+Contributors and coding agents working in this repository follow these rules.
+
+### Coding rules
+
+1. **Think Before Coding.** Surface assumptions, ambiguity, and simpler options
+   before writing code, and push back when warranted.
+2. **Simplicity First.** Write the minimum code for the ask: no speculative
+   features, no unrequested configurability or environment gates, and no
+   single-use abstractions. If 200 lines can be 50, rewrite it.
+3. **Surgical Changes.** Every changed line must trace directly to the task. Do
+   not make drive-by refactors or formatting edits to adjacent code. Clean up
+   only the orphans your change creates.
+4. **Goal-Driven Execution.** Turn tasks into verifiable
+   `[Step] -> verify: [check]` loops. For bugs and validation, write the
+   reproducing test first.
+
+### Multi-agent harness rules
+
+5. **One writer per file area + `BOUNDARY`.** Declare the allowed files and
+   areas on every implementation task. Never run two active writers on the
+   same file area at once; parallel reading is fine, parallel writing is not.
+6. **5-field task contract.** Every implementation spec specifies `TASK`,
+   `OUTPUT`, `TOOLS`, `BOUNDARY` (what not to touch), and `DONE WHEN` (a
+   verifiable check).
+7. **Evidence-gated "done".** Do not close work on prose alone. "Tests pass"
+   needs test output, "UI works" needs a browser check or screenshot, and
+   "bug fixed" needs the reproducing test passing.
+8. **Failures become harness.** When an agent repeats a mistake, commit the
+   missing rule, test, or hook into `AGENTS.md` through a normal pull request.
+   On repositories without Greptile, reviewers see only the contract, the
+   diff, and the test output, never the writer's chat.
+
 ## Testing Guidelines
 
 Write Minitest files as `test/**/*_test.rb`. Start behavioral changes with a focused failing test. Exercise locking, leases, fencing, and claiming against real database adapters. Synchronize races with queues, barriers, or condition variables instead of arbitrary sleeps. Host-app actor tests should include `SolidObjects::TestHelper` rather than rely on transactional tests.
