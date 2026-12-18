@@ -116,6 +116,88 @@ class ConfigurationTest < ActiveSupport::TestCase
     assert_equal "idle_polling_interval must be positive", error.message
   end
 
+  test "rejects an infinite supervisor monitor interval" do
+    configuration = SolidObjects::Configuration.new
+    configuration.supervisor_monitor_interval = Float::INFINITY
+
+    error = assert_raises(ArgumentError) { configuration.validate! }
+
+    assert_equal "supervisor_monitor_interval must be finite", error.message
+  end
+
+  test "rejects NaN where a positive duration is required" do
+    configuration = SolidObjects::Configuration.new
+    configuration.lease_duration = Float::NAN
+
+    error = assert_raises(ArgumentError) { configuration.validate! }
+
+    assert_equal "lease_duration must be finite", error.message
+  end
+
+  test "rejects non-finite retention intervals" do
+    [ Float::INFINITY, -Float::INFINITY, Float::NAN ].each do |interval|
+      configuration = SolidObjects::Configuration.new
+      configuration.retention_interval = interval
+
+      error = assert_raises(ArgumentError) { configuration.validate! }
+
+      assert_equal "retention_interval must be finite", error.message
+    end
+  end
+
+  test "rejects a non-finite redrive batch pause" do
+    [ Float::INFINITY, Float::NAN ].each do |pause|
+      configuration = SolidObjects::Configuration.new
+      configuration.redrive_batch_pause = pause
+
+      error = assert_raises(ArgumentError) { configuration.validate! }
+
+      assert_equal "redrive_batch_pause must be finite", error.message
+    end
+  end
+
+  test "rejects non-finite worker counts" do
+    [ Float::INFINITY, Float::NAN ].each do |count|
+      configuration = SolidObjects::Configuration.new
+      configuration.worker_count = count
+
+      error = assert_raises(ArgumentError) { configuration.validate! }
+
+      assert_equal "worker_count must be finite", error.message
+    end
+  end
+
+  test "rejects non-finite actor retention overrides" do
+    [ Float::INFINITY, Float::NAN ].each do |retention|
+      configuration = SolidObjects::Configuration.new
+      configuration.message_retention_by_actor_type = { "Counter" => retention }
+
+      error = assert_raises(ArgumentError) { configuration.validate! }
+
+      assert_equal "message retention must be finite", error.message
+    end
+  end
+
+  test "rejects an infinite hard state limit" do
+    configuration = SolidObjects::Configuration.new
+    configuration.max_state_bytes = Float::INFINITY
+
+    error = assert_raises(ArgumentError) { configuration.validate! }
+
+    assert_equal "max_state_bytes must be finite", error.message
+  end
+
+  test "accepts finite settings and durations, including zero where allowed" do
+    configuration = SolidObjects::Configuration.new
+    configuration.retention_interval = 0
+    configuration.redrive_batch_pause = 0
+    configuration.supervisor_monitor_interval = 1.minute
+    configuration.message_retention_by_actor_type = { "Counter" => 1.hour }
+    configuration.instance_retention_by_actor_type = { "Counter" => 30.seconds }
+
+    assert_same configuration, configuration.validate!
+  end
+
   private
 
   def role_counts(configuration)
