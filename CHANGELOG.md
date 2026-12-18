@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `Actor#schedule` now refuses a non-finite `every:` with an `ArgumentError`
+  before it stages the reminder. Before, `every: Float::INFINITY` passed the
+  positive-interval check, because Infinity is positive, and the reminder was
+  stored with `interval_seconds = Infinity`. When it came due,
+  `ReminderScheduler#run_once` raised `FloatDomainError`, the reminder stayed
+  scheduled and due, and every later pass raised again, so the reminder
+  scheduler kept failing and the actor's tick never ran. `every: nil` and
+  finite intervals, including durations such as `1.hour`, are still accepted,
+  and 0, negative, and NaN intervals are still refused with "reminder interval
+  must be positive". A non-finite interval is refused with "reminder interval
+  must be finite".
 - On SQLite, a process that stops, or that another process cleans up after it
   dies, no longer holds the write lock while it reads every effect. Before,
   `ProcessRegistry.deregister` released the effects of the process with one
