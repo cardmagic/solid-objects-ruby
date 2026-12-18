@@ -255,6 +255,10 @@ module SolidObjects
       interval_seconds = every&.to_f
       if interval_seconds && !interval_seconds.positive?
         raise ArgumentError, "reminder interval must be positive"
+      elsif interval_seconds && !interval_seconds.finite?
+        # Infinity passes the positive check, but advancing a reminder by it
+        # raises FloatDomainError when the reminder comes due.
+        raise ArgumentError, "reminder interval must be finite"
       end
       missed_policy = missed.to_s
       unless MISSED_POLICIES.include?(missed_policy)

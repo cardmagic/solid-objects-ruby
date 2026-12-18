@@ -21,6 +21,28 @@ class RemindersTest < ActiveSupport::TestCase
     end
   end
 
+  # Float::INFINITY is positive, so the interval check accepts it and the
+  # reminder is stored with it, and ReminderScheduler#run_once then raises
+  # FloatDomainError when the reminder comes due. schedule must refuse a
+  # non-finite interval before it stages anything. The interval is computed
+  # here rather than passed as an argument, because message arguments cannot
+  # carry non-finite numbers.
+  class IntervalProbeActor < SolidObjects::Actor
+    actor_type "interval-probe"
+
+    attribute :result, default: nil
+
+    def arm_infinite
+      schedule(at: 1.hour.from_now, every: Float::INFINITY).expire
+      self.result = "armed"
+    rescue ArgumentError
+      self.result = "refused"
+    end
+
+    def expire
+    end
+  end
+
   class QueueActor < SolidObjects::Actor
     actor_type "reminder-queue"
 
@@ -159,6 +181,33 @@ class RemindersTest < ActiveSupport::TestCase
     end
 
     assert_not actor.respond_to?(:remind, true)
+  end
+
+  test "a non-finite reminder interval is refused before it can be stored" do
+    IntervalProbeActor.ref("infinite").async.arm_infinite
+    SolidObjects::Worker.new.run_until_idle
+
+    state = SolidObjects::Instance.find_by!(actor_type: "interval-probe", actor_id: "infinite").state
+    assert_equal "refused", state.fetch("result"),
+      "Float::INFINITY must not pass the interval check"
+    assert_empty SolidObjects::Reminder.where(actor_type: "interval-probe"),
+      "a refused interval must not leave a reminder behind"
+  end
+
+  test "non-positive and non-finite intervals are refused and finite ones accepted" do
+    actor = SolidObjects::State.new(IntervalProbeActor.definition.state_definition).then do |state|
+      IntervalProbeActor.new(actor_id: "direct", state:)
+    end
+
+    [ 0, -5, Float::NAN, -Float::INFINITY ].each do |interval|
+      assert_raises(ArgumentError) { actor.schedule(at: 1.hour.from_now, every: interval).expire }
+    end
+
+    actor.schedule(at: 1.hour.from_now, every: 60).expire
+    assert_equal 60.0, actor.reminder(:expire).interval_seconds
+
+    actor.schedule(at: 1.hour.from_now, every: 1.minute, key: "minute").expire
+    assert_equal 60.0, actor.reminder(:expire, key: "minute").interval_seconds
   end
 
   # A reminder is one named alarm per actor, so a second schedule with the same
