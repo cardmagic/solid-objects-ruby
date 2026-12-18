@@ -51,4 +51,17 @@ class PollingBackoffTest < ActiveSupport::TestCase
 
     assert_equal 0.025, backoff.current_interval
   end
+
+  test "keeps the minimum interval when the maximum is below the minimum" do
+    backoff = SolidObjects::PollingBackoff.new(
+      minimum_interval: 0.1,
+      maximum_interval: 0.01
+    )
+
+    assert_equal 0.1, backoff.current_interval
+    backoff.record_idle
+    assert_equal 0.1, backoff.current_interval
+    backoff.record_idle
+    assert_equal 0.1, backoff.current_interval
+  end
 end
