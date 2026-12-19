@@ -238,6 +238,8 @@ module SolidObjects
         raise ArgumentError, "table_name_prefix must contain lowercase letters, digits, and underscores"
       end
 
+      validate_finite_numeric_settings!
+
       if retention_interval.negative?
         raise ArgumentError, "retention_interval must not be negative"
       end
@@ -292,6 +294,31 @@ module SolidObjects
     end
 
     private
+
+    # Float::INFINITY passes every positive? and negative? check, and
+    # Float::NAN passes every negative? check while the positive? checks
+    # catch it only with a misleading "must be positive" message. Either
+    # way a non-finite setting reaches timers, sleeps, or Time arithmetic,
+    # where it crashes or silently misbehaves instead of failing here at
+    # boot. Reject non-finite values before any sign check runs.
+    # @rbs () -> void
+    def validate_finite_numeric_settings!
+      {
+        retention_interval:,
+        supervisor_monitor_interval:,
+        redrive_batch_pause:,
+        **component_counts,
+        **positive_values
+      }.each do |name, value|
+        raise ArgumentError, "#{name} must be finite" unless value.finite?
+      end
+      message_retention_by_actor_type.each do |_actor_type, retention|
+        raise ArgumentError, "message retention must be finite" unless retention.finite?
+      end
+      instance_retention_by_actor_type.each do |_actor_type, retention|
+        raise ArgumentError, "instance retention must be finite" unless retention.finite?
+      end
+    end
 
     # @rbs () -> void
     def validate_wake_up_adapter!

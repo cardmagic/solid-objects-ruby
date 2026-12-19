@@ -2,7 +2,7 @@
 
 module SolidObjects
   class Configuration
-    @allow_idle_supervisor: bool
+    @transmission_actor_type_resolver: Proc
 
     @reminder_scheduler_count: Integer
 
@@ -38,7 +38,7 @@ module SolidObjects
 
     @shutdown_timeout: Float
 
-    @transmission_actor_type_resolver: Proc
+    @table_name_prefix: String
 
     @administration_identity: Proc
 
@@ -74,7 +74,7 @@ module SolidObjects
 
     @idle_supervisor_allowed_by_command_line: bool
 
-    @table_name_prefix: String
+    @allow_idle_supervisor: bool
 
     @polling_interval: Float
 
@@ -265,6 +265,14 @@ module SolidObjects
     def validate!: () -> self
 
     private
+
+    # Float::INFINITY passes the positive? and negative? checks, and
+    # Float::NAN passes neither, so a non-finite setting slips past every
+    # sign check and crashes timers, sleeps, or Time arithmetic at runtime
+    # instead of failing here at boot. Reject non-finite values before any
+    # sign check runs.
+    # @rbs () -> void
+    def validate_finite_numeric_settings!: () -> void
 
     # @rbs () -> void
     def validate_wake_up_adapter!: () -> void
