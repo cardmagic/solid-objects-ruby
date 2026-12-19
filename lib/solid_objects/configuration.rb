@@ -295,11 +295,12 @@ module SolidObjects
 
     private
 
-    # Float::INFINITY passes the positive? and negative? checks, and
-    # Float::NAN passes neither, so a non-finite setting slips past every
-    # sign check and crashes timers, sleeps, or Time arithmetic at runtime
-    # instead of failing here at boot. Reject non-finite values before any
-    # sign check runs.
+    # Float::INFINITY passes every positive? and negative? check, and
+    # Float::NAN passes every negative? check while the positive? checks
+    # catch it only with a misleading "must be positive" message. Either
+    # way a non-finite setting reaches timers, sleeps, or Time arithmetic,
+    # where it crashes or silently misbehaves instead of failing here at
+    # boot. Reject non-finite values before any sign check runs.
     # @rbs () -> void
     def validate_finite_numeric_settings!
       {
