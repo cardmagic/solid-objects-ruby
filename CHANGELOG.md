@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- `SolidObjects::Configuration#validate!` now refuses a non-finite numeric
+  setting with an `ArgumentError` of "<setting> must be finite". Before,
+  `Float::INFINITY` passed every `positive?` and `negative?` check, and
+  `Float::NAN` passed every `negative?` check while the `positive?` checks
+  caught it only with a misleading "must be positive" message, so
+  `supervisor_monitor_interval = Float::INFINITY`, `retention_interval =
+  Float::NAN`, a NaN worker count, or an infinite actor retention override
+  reached the timers, sleeps, or Time arithmetic and crashed or silently
+  misbehaved at runtime instead of failing during boot validation. Every
+  numeric setting `validate!` checks is covered; the actor retention
+  overrides refuse a non-finite value with "message retention must be
+  finite" or "instance retention must be finite". Finite values, including
+  durations such as `1.hour` and `0` where a setting allows zero, are still
+  accepted, and a finite invalid value keeps its existing message.
 - `Actor#schedule` now refuses a non-finite `every:` with an `ArgumentError`
   before it stages the reminder. Before, `every: Float::INFINITY` passed the
   positive-interval check, because Infinity is positive, and the reminder was
