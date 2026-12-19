@@ -178,6 +178,17 @@ class ConfigurationTest < ActiveSupport::TestCase
     end
   end
 
+  test "rejects non-finite instance retention overrides" do
+    [ Float::INFINITY, Float::NAN ].each do |retention|
+      configuration = SolidObjects::Configuration.new
+      configuration.instance_retention_by_actor_type = { "Counter" => retention }
+
+      error = assert_raises(ArgumentError) { configuration.validate! }
+
+      assert_equal "instance retention must be finite", error.message
+    end
+  end
+
   test "rejects an infinite hard state limit" do
     configuration = SolidObjects::Configuration.new
     configuration.max_state_bytes = Float::INFINITY
