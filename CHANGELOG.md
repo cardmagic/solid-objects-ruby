@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `Actor#schedule` now refuses a missing or non-time `at:` with an
+  `ArgumentError` matching "reminder time must be a time" before it stages
+  the reminder. Before, `at: nil` or another non-time value was staged and
+  the reminder write failed at the commit with a database error, so the
+  message failed or retried instead of reporting a clear argument error at
+  the call. `Time`, `Date` and `DateTime` (a subclass of `Date`),
+  `ActiveSupport::TimeWithZone`, and a past time are still accepted; a past
+  reminder is due immediately and stays valid.
 - `SolidObjects::Configuration#validate!` now refuses a non-finite numeric
   setting with an `ArgumentError` of "<setting> must be finite". Before,
   `Float::INFINITY` passed every `positive?` and `negative?` check, and
