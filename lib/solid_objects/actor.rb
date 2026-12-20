@@ -252,6 +252,15 @@ module SolidObjects
     # item, and scheduling the same key again moves that item's alarm.
     # @rbs (at: Time, ?every: Numeric?, ?missed: Symbol | String, ?key: (String | Symbol | Integer)?) -> OperationDispatcher
     def schedule(at:, every: nil, missed: :latest, key: nil)
+      # Active Record stores Time, Date (DateTime is a Date), and
+      # ActiveSupport::TimeWithZone as a datetime. Anything else, nil
+      # included, would be staged and then fail the commit with a database
+      # error after the turn has already done its work. JS refuses an
+      # invalid reminder time at the schedule call.
+      time_like = (at.is_a?(Time) || at.is_a?(Date)) ||
+        (defined?(ActiveSupport::TimeWithZone) && at.is_a?(ActiveSupport::TimeWithZone))
+      raise ArgumentError, "reminder time must be a time" unless time_like
+
       interval_seconds = every&.to_f
       if interval_seconds && !interval_seconds.positive?
         raise ArgumentError, "reminder interval must be positive"

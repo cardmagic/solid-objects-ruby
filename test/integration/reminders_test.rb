@@ -43,6 +43,27 @@ class RemindersTest < ActiveSupport::TestCase
     end
   end
 
+  # JS refuses a reminder time that is not valid at the schedule call. Ruby
+  # staged nil or another value and failed at the commit, when the turn had
+  # already done its work, with a database error instead of a clear argument
+  # error at the call. schedule must refuse a time that is not time-like
+  # before it stages anything.
+  class ReminderTimeProbeActor < SolidObjects::Actor
+    actor_type "reminder-time-probe"
+
+    attribute :result, default: nil
+
+    def arm_missing_time
+      schedule(at: nil).expire
+      self.result = "armed"
+    rescue ArgumentError => e
+      self.result = e.message
+    end
+
+    def expire
+    end
+  end
+
   class QueueActor < SolidObjects::Actor
     actor_type "reminder-queue"
 
@@ -208,6 +229,56 @@ class RemindersTest < ActiveSupport::TestCase
 
     actor.schedule(at: 1.hour.from_now, every: 1.minute, key: "minute").expire
     assert_equal 60.0, actor.reminder(:expire, key: "minute").interval_seconds
+  end
+
+  test "a missing or non-time reminder time is refused before it can be stored" do
+    actor = SolidObjects::State.new(ReminderTimeProbeActor.definition.state_definition).then do |state|
+      ReminderTimeProbeActor.new(actor_id: "direct", state:)
+    end
+
+    [ nil, 12_345, "2026-01-01", 1.5 ].each do |value|
+      error = assert_raises(ArgumentError, "schedule(at: #{value.inspect})") do
+        actor.schedule(at: value).expire
+      end
+      assert_match(/reminder time must be a time/, error.message)
+    end
+    assert_empty actor.reminders(:expire), "a refused time must not stage a reminder"
+
+    now = Time.now
+    actor.schedule(at: now).expire
+    assert_equal now, actor.reminder(:expire).next_run_at
+
+    past = 1.minute.ago
+    actor.schedule(at: past).expire
+    assert_equal past, actor.reminder(:expire).next_run_at,
+      "a past reminder is due immediately and stays valid"
+
+    datetime = DateTime.now
+    actor.schedule(at: datetime).expire
+    assert_equal datetime, actor.reminder(:expire).next_run_at
+
+    date = Date.today
+    actor.schedule(at: date).expire
+    assert_equal date, actor.reminder(:expire).next_run_at
+
+    time_with_zone = ActiveSupport::TimeWithZone.new(now, ActiveSupport::TimeZone["UTC"])
+    actor.schedule(at: time_with_zone).expire
+    assert_equal time_with_zone, actor.reminder(:expire).next_run_at
+
+    actor.schedule(at: Time.current).expire
+    actor.schedule(at: 1.hour.from_now).expire
+    assert_equal 1, actor.reminders(:expire).length
+  end
+
+  test "a missing reminder time is refused at the schedule call, not at the commit" do
+    ReminderTimeProbeActor.ref("missing").async.arm_missing_time
+    SolidObjects::Worker.new.run_until_idle
+
+    state = SolidObjects::Instance.find_by!(actor_type: "reminder-time-probe", actor_id: "missing").state
+    assert_equal "reminder time must be a time", state["result"],
+      "schedule(at: nil) must raise ArgumentError at the call, not fail the commit"
+    assert_empty SolidObjects::Reminder.where(actor_type: "reminder-time-probe"),
+      "a refused time must not leave a reminder behind"
   end
 
   # A reminder is one named alarm per actor, so a second schedule with the same
