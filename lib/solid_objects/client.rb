@@ -51,6 +51,7 @@ module SolidObjects
         authorization_context:
       )
       reject_sync_inside_transaction!(reference, operation)
+      validate_timeout!(timeout)
       SyncDeadline.with(timeout:) do
         message_reference = enqueue_sync(
           reference:,
@@ -65,6 +66,7 @@ module SolidObjects
 
     # @rbs (MessageReference, timeout: Numeric, ?authorization_context: untyped) -> untyped
     def wait(message_reference, timeout:, authorization_context: nil)
+      validate_timeout!(timeout)
       SyncDeadline.with(timeout:) do
         message = SolidObjects.database_adapter.with_lock_retry do
           Message.find(message_reference.id)
@@ -285,6 +287,23 @@ module SolidObjects
         actor_id: reference.actor_id,
         operation: operation.to_s
       )
+    end
+
+    # The sync deadline is built from timeout.to_f, so validate that
+    # projection: Float::NAN reads as already expired and blows up the
+    # enqueue rescue's (timeout * 1000).round with FloatDomainError,
+    # Float::INFINITY never expires and can hang a synchronous call forever,
+    # a negative timeout reports a timeout instead of rejecting the argument,
+    # and integers too large for Float convert to Infinity. Require a real,
+    # finite, non-negative number of seconds, matching the JS
+    # timeoutMilliseconds validation.
+    # @rbs (untyped) -> void
+    def validate_timeout!(timeout)
+      seconds = timeout.to_f if timeout.is_a?(Numeric) && timeout.real?
+
+      return if seconds.is_a?(Float) && seconds.finite? && seconds >= 0
+
+      raise ArgumentError, "timeout must be a non-negative finite number of seconds"
     end
 
     # @rbs (hook: Proc, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
