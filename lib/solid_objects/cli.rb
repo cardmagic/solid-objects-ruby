@@ -51,6 +51,28 @@ module SolidObjects
       puts JSON.pretty_generate(rows)
     end
 
+    desc "inspect ACTOR_TYPE ACTOR_ID", "Print one actor's diagnostics"
+    option :environment, type: :string, aliases: "-e"
+    option :limit, type: :numeric
+
+    # @rbs (String, String) -> void
+    def inspect_actor(actor_type, actor_id)
+      boot_application
+      reference = SolidObjects.registry.fetch(actor_type).ref(actor_id)
+      diagnostics =
+        if options[:limit]
+          reference.diagnostics(
+            limit: Integer(options[:limit]),
+            authorization_context: { source: "cli" }
+          )
+        else
+          reference.diagnostics(authorization_context: { source: "cli" })
+        end
+      puts JSON.pretty_generate(diagnostics)
+    end
+
+    map "inspect" => :inspect_actor
+
     desc "cleanup", "Release coordination records owned by dead processes"
     option :environment, type: :string, aliases: "-e"
 

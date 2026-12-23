@@ -15,6 +15,7 @@ class CLITest < ActiveSupport::TestCase
     assert status.success?, error_output
     assert_includes output, "solid_objects start"
     assert_includes output, "solid_objects status"
+    assert_includes output, "solid_objects inspect"
     assert_includes output, "solid_objects cleanup"
     assert_includes output, "solid_objects prune_messages"
     assert_includes output, "solid_objects prune_instances"
