@@ -1,7 +1,9 @@
 # frozen_string_literal: true
 
 require "database_test_helper"
+require "open3"
 require "solid_objects/cli"
+require "tmpdir"
 
 class CLIInspectTest < ActiveSupport::TestCase
   class InspectedActor < SolidObjects::Actor
@@ -65,6 +67,42 @@ class CLIInspectTest < ActiveSupport::TestCase
     # The command maps "inspect" to inspect_actor so that the CLI keeps the
     # Object#inspect behavior instead of shadowing it with the command body.
     assert_match(/\A#<SolidObjects::CLI/, SolidObjects::CLI.new.inspect)
+  end
+
+  # The tests above call inspect_actor in-process with a stubbed boot. This one
+  # drives the shipped binary so the host-app boot, Thor command resolution,
+  # and the --limit flag parsing are covered on the path an operator uses.
+  test "the shipped CLI binary dispatches inspect with parsed options" do
+    Dir.mktmpdir("solid-objects-cli-inspect") do |directory|
+      dummy_root = File.expand_path("../dummy", __dir__)
+      environment = {
+        "BUNDLE_GEMFILE" => bundle_gemfile,
+        "RAILS_ENV" => "test",
+        "SOLID_OBJECTS_DUMMY_DATABASE" => File.join(directory, "dummy.sqlite3"),
+        "SOLID_OBJECTS_DUMMY_ALLOW_ADMINISTRATION" => "1"
+      }
+      _output, prepare_error, prepare_status = Open3.capture3(
+        environment,
+        Gem.ruby,
+        File.join(dummy_root, "prepare_cli_worker.rb"),
+        chdir: dummy_root
+      )
+      assert prepare_status.success?, prepare_error
+
+      output, error_output, status = Open3.capture3(
+        environment,
+        "bundle", "exec", "solid_objects", "inspect",
+        "CliWorkerActor", "only-in-app-actors", "--limit", "3",
+        chdir: dummy_root
+      )
+
+      assert status.success?, error_output
+      diagnostics = JSON.parse(output)
+      assert_equal "CliWorkerActor", diagnostics.fetch("actorType")
+      assert_equal "only-in-app-actors", diagnostics.fetch("actorId")
+      assert_equal 3, diagnostics.fetch("limit")
+      assert_equal 1, diagnostics.fetch("mailbox").fetch("sampled")
+    end
   end
 
   private
