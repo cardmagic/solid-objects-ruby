@@ -25,6 +25,12 @@ module SolidObjects
   class UnknownMessage < Error
   end
 
+  class UnknownReminder < Error
+  end
+
+  class ReminderNotPaused < Error
+  end
+
   class InvalidTransmission < Error
   end
 

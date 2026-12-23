@@ -38,6 +38,7 @@ require "solid_objects/redrive_runner"
 require "solid_objects/dead_row"
 require "solid_objects/dead_letter_scope"
 require "solid_objects/dead_letter_manager"
+require "solid_objects/reminder_manager"
 require "solid_objects/message_pruner"
 require "solid_objects/instance_pruner"
 require "solid_objects/process_pruner"
@@ -177,6 +178,11 @@ module SolidObjects
       @dead_letters ||= DeadLetterManager.new
     end
 
+    # @rbs () -> ReminderManager
+    def reminders
+      @reminders ||= ReminderManager.new
+    end
+
     # @rbs () -> RedriveManager
     def redrives
       @redrives ||= RedriveManager.new
@@ -217,6 +223,7 @@ module SolidObjects
       @observer_registry&.clear
       @observer_registry = ObserverRegistry.new
       @dead_letters = nil
+      @reminders = nil
       @redrives = nil
       @administration = nil
     end

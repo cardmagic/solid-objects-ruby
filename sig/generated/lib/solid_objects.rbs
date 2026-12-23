@@ -42,6 +42,9 @@ module SolidObjects
   # @rbs () -> DeadLetterManager
   def self.dead_letters: () -> DeadLetterManager
 
+  # @rbs () -> ReminderManager
+  def self.reminders: () -> ReminderManager
+
   # @rbs () -> RedriveManager
   def self.redrives: () -> RedriveManager
 

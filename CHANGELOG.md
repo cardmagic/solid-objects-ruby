@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- New `SolidObjects.reminders` administration API, matching the JS runtime's
+  `runtime.reminders`: `SolidObjects.reminders.all` lists reminder rows as
+  frozen records with `id`, `actor_type`, `actor_id`, `name`, `operation`,
+  `next_run_at`, `status`, and `error_class`, filtered by `actor_type:` and
+  `status:` and limited to `limit:` rows (100 by default).
+  `SolidObjects.reminders.resume(id)` re-arms a paused reminder — one the
+  scheduler paused because the actor no longer declared its operation — as
+  `"scheduled"` for `run_at:` or now, clears its `error_class` and claim,
+  writes one administration event, and wakes the reminder schedulers after
+  the commit so it runs again. Resuming a `"scheduled"` reminder changes
+  nothing, a `"completed"` one raises `SolidObjects::ReminderNotPaused`, and
+  an unknown id raises `SolidObjects::UnknownReminder`. Both calls go
+  through the deny-by-default `authorize_administration` policy with actions
+  `"inspect"` and `"resume"` on the `"reminders"` resource.
 - `SolidObjects.dead_letters.all` now accepts optional `actor_type:` and
   `actor_id:` filters, so an operator can triage the dead letters of one
   failing actor without loading every dead letter, for example
