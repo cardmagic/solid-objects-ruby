@@ -16,6 +16,16 @@
   an unknown id raises `SolidObjects::UnknownReminder`. Both calls go
   through the deny-by-default `authorize_administration` policy with actions
   `"inspect"` and `"resume"` on the `"reminders"` resource.
+- `solid_objects inspect ACTOR_TYPE ACTOR_ID` prints one actor's
+  diagnostics as JSON — incarnation, revision, adapter, mailbox, outbox,
+  reminders, retries, and recovery failures — so an operator can triage a
+  single actor from the command line, for example
+  `bundle exec solid_objects inspect ShoppingCart 42 --limit 20`. The
+  command goes through the deny-by-default `authorize_administration`
+  policy (action `inspect`, resource `actor_diagnostics`), and `--limit`
+  caps how many queued messages per category the report samples
+  (integers 1..100, default 100). This matches the `inspect` command of
+  solid-objects-js.
 - `SolidObjects.dead_letters.all` now accepts optional `actor_type:` and
   `actor_id:` filters, so an operator can triage the dead letters of one
   failing actor without loading every dead letter, for example

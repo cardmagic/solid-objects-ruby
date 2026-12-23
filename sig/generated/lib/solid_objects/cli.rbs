@@ -8,6 +8,9 @@ module SolidObjects
     # @rbs () -> void
     def status: () -> void
 
+    # @rbs (String, String) -> void
+    def inspect_actor: (String, String) -> void
+
     # @rbs () -> void
     def cleanup: () -> void
 
