@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `SolidObjects.dead_letters.all` now accepts optional `actor_type:` and
+  `actor_id:` filters, so an operator can triage the dead letters of one
+  failing actor without loading every dead letter, for example
+  `SolidObjects.dead_letters.all(actor_type: "ShoppingCart", actor_id: "42",
+  authorization_context: current_admin)`. Calls with no filters are
+  unchanged, and the deny-by-default `authorize_administration` policy still
+  applies with filters. This matches the `actorType`/`actorId` filters of
+  `runtime.deadLetters.all()` in solid-objects-js.
 - `Reference#sync` and `MessageReference#wait` now validate `timeout:`
   before enqueuing or waiting and refuse a bad value with an
   `ArgumentError` of "timeout must be a non-negative finite number of

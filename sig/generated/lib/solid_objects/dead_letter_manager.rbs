@@ -2,8 +2,8 @@
 
 module SolidObjects
   class DeadLetterManager
-    # @rbs (?authorization_context: untyped) -> ActiveRecord::Relation[DeadLetter]
-    def all: (?authorization_context: untyped) -> ActiveRecord::Relation[DeadLetter]
+    # @rbs (?actor_type: String?, ?actor_id: String?, ?authorization_context: untyped) -> ActiveRecord::Relation[DeadLetter]
+    def all: (?actor_type: String?, ?actor_id: String?, ?authorization_context: untyped) -> ActiveRecord::Relation[DeadLetter]
 
     # @rbs (Integer, ?authorization_context: untyped) -> MessageReference
     def retry: (Integer, ?authorization_context: untyped) -> MessageReference

@@ -2,10 +2,13 @@
 
 module SolidObjects
   class DeadLetterManager
-    # @rbs (?authorization_context: untyped) -> ActiveRecord::Relation[DeadLetter]
-    def all(authorization_context: nil)
+    # @rbs (?actor_type: String?, ?actor_id: String?, ?authorization_context: untyped) -> ActiveRecord::Relation[DeadLetter]
+    def all(actor_type: nil, actor_id: nil, authorization_context: nil)
       authorize!(:inspect, authorization_context:)
-      DeadLetter.order(last_failed_at: :desc, id: :desc)
+      relation = DeadLetter.order(last_failed_at: :desc, id: :desc)
+      relation = relation.where(actor_type:) if actor_type
+      relation = relation.where(actor_id:) if actor_id
+      relation
     end
 
     # @rbs (Integer, ?authorization_context: untyped) -> MessageReference
