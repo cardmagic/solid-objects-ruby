@@ -406,9 +406,9 @@ SolidObjects.dead_letters.effects.retry(effect_id, authorization_context: curren
 SolidObjects.dead_letters.broadcasts.retry(broadcast_id, authorization_context: current_admin)
 ```
 
-`all` takes the optional `actor_type:` and `actor_id:` filters, so one
-failing actor can be triaged without loading every dead letter. With no
-filters the result is unchanged.
+`SolidObjects.dead_letters.all` takes the optional `actor_type:` and
+`actor_id:` filters, so one failing actor can be triaged without loading
+every dead letter. With no filters the result is unchanged.
 
 An effect or broadcast retry returns the row to pending with a zero attempt
 count, no claim, and immediate availability. It keeps the stable id, so a
