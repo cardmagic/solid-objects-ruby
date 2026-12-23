@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `Reference#sync` and `MessageReference#wait` now validate `timeout:`
+  before enqueuing or waiting and refuse a bad value with an
+  `ArgumentError` of "timeout must be a non-negative finite number of
+  seconds". Before, `timeout: Float::NAN` reached the deadline, where the
+  enqueue rescue's `(timeout * 1000).round` raised `FloatDomainError`, a
+  confusing error unrelated to the bad argument, `timeout: Float::INFINITY`
+  built a deadline that never expired so a sync call could wait forever,
+  and `timeout: -1` reported a timeout at once instead of refusing the
+  argument. The default `5.seconds`, other ActiveSupport durations, plain
+  numbers, and `0` still work as before, matching the
+  `timeoutMilliseconds` validation in solid-objects-js.
 - `Actor#schedule` now refuses a missing or non-time `at:` with an
   `ArgumentError` matching "reminder time must be a time" before it stages
   the reminder. Before, `at: nil` or another non-time value was staged and

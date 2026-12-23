@@ -50,6 +50,17 @@ module SolidObjects
     # @rbs (Reference, Symbol | String) -> void
     def reject_sync_inside_transaction!: (Reference, Symbol | String) -> void
 
+    # The sync deadline is built from timeout.to_f, so validate that
+    # projection: Float::NAN reads as already expired and blows up the
+    # enqueue rescue's (timeout * 1000).round with FloatDomainError,
+    # Float::INFINITY never expires and can hang a synchronous call forever,
+    # a negative timeout reports a timeout instead of rejecting the argument,
+    # and integers too large for Float convert to Infinity. Require a real,
+    # finite, non-negative number of seconds, matching the JS
+    # timeoutMilliseconds validation.
+    # @rbs (untyped) -> void
+    def validate_timeout!: (untyped) -> void
+
     # @rbs (hook: Proc, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
     def authorize!: (hook: Proc, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
 
