@@ -56,6 +56,10 @@ module SolidObjects
       roles: [ :reminders, :actors, :effects, :broadcasts ],
       max_passes: 1_000
     )
+      unless max_passes.is_a?(Integer) && max_passes.positive?
+        raise ArgumentError, "max_passes must be a positive integer"
+      end
+
       runners = build_solid_objects_runners(roles)
       total = 0
 

@@ -16,6 +16,15 @@
   an unknown id raises `SolidObjects::UnknownReminder`. Both calls go
   through the deny-by-default `authorize_administration` policy with actions
   `"inspect"` and `"resume"` on the `"reminders"` resource.
+- `SolidObjects::TestHelper#drain_solid_objects` now refuses a
+  `max_passes:` that is not a positive integer with an `ArgumentError` of
+  "max_passes must be a positive integer". Before, `max_passes: 0` or a
+  negative value ran no passes and silently returned 0, so a test could
+  assert on state that was never drained, and a non-integer such as `nil`
+  raised `NoMethodError` from `Integer#times` instead of a clear argument
+  error. The default `1_000` and any positive integer still drain as
+  before, matching the `maxPasses` validation of `drain` in
+  solid-objects-js.
 - `solid_objects inspect ACTOR_TYPE ACTOR_ID` prints one actor's
   diagnostics as JSON — incarnation, revision, adapter, mailbox, outbox,
   reminders, retries, and recovery failures — so an operator can triage a
