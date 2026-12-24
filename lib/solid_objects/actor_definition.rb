@@ -128,7 +128,9 @@ module SolidObjects
 
     # @rbs (Integer) -> Integer
     def set_state_version(version)
-      raise InvalidActor, "state version must be positive" unless version.positive?
+      unless version.is_a?(Integer) && version.positive?
+        raise InvalidActor, "state version must be a positive integer"
+      end
 
       @state_version = version
     end
