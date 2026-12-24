@@ -307,6 +307,14 @@
   worker skipped the row and processed 0 messages. The test now runs the first
   worker's drain without a renewer thread, so the takeover does not depend on
   timing.
+- Agent skill: added an installable Agent Skill at `skills/solid-objects/SKILL.md`
+  and Claude Code plugin manifests at `.claude-plugin/plugin.json` and
+  `.claude-plugin/marketplace.json`, so coding agents can install the Solid
+  Objects skill from this repository. The skill covers when the library fits,
+  installation, deny-by-default authorization, `commit_action`, `emit` with
+  `context.id`, the runtime process, crash recovery and fencing, verification,
+  and limits, and links to the existing documentation. The skill and manifests
+  are not included in the published gem. Documentation only.
 
 ## 1.2.2 - 2026-12-07
 

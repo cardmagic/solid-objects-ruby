@@ -1,0 +1,15 @@
+{
+  "name": "solid-objects-ruby",
+  "description": "The Solid Objects agent skill for Claude Code",
+  "owner": {
+    "name": "Lucas Carlson",
+    "url": "https://github.com/cardmagic"
+  },
+  "plugins": [
+    {
+      "name": "solid-objects",
+      "source": "./",
+      "description": "SQL-backed virtual actor library for Ruby on Rails: durable state, ordered updates, delayed work, and transactional effects"
+    }
+  ]
+}
