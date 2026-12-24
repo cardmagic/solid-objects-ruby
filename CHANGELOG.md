@@ -34,6 +34,20 @@
   `Integer#times` instead of a clear argument error. The default `1_000`
   and any positive integer still drain as before, matching the `maxTurns`
   validation of `Worker#runUntilIdle` in solid-objects-js.
+- The `state_version` actor DSL now refuses a version that is not a
+  positive integer with a `SolidObjects::InvalidActor` of "state version
+  must be a positive integer" when the actor class is defined. Before, a
+  `Float` such as `state_version 1.5` was accepted, the instance row
+  stored the truncated integer `1`, and every message to the actor then
+  failed at runtime with a `SolidObjects::StateMigrationError` because no
+  migration starts at version 1; `Float::INFINITY` was accepted and
+  creating the instance failed with a database `NOT NULL` violation; and a
+  `String` such as `state_version "2"` raised `NoMethodError` from
+  `positive?` instead of a clear error. Zero and negative integers are
+  still refused, now with the same "state version must be a positive
+  integer" message, and positive integers still work as before, as in
+  solid-objects-js, which refuses a non-integer `stateVersion` when the
+  actor is defined.
 - `solid_objects inspect ACTOR_TYPE ACTOR_ID` prints one actor's
   diagnostics as JSON — incarnation, revision, adapter, mailbox, outbox,
   reminders, retries, and recovery failures — so an operator can triage a
