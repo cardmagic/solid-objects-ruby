@@ -1,0 +1,22 @@
+{
+  "name": "solid-objects",
+  "version": "1.2.2",
+  "description": "SQL-backed virtual actor library for Ruby on Rails: durable state, ordered updates, delayed work, and transactional effects",
+  "author": {
+    "name": "Lucas Carlson",
+    "url": "https://github.com/cardmagic"
+  },
+  "homepage": "https://solidobjects.dev/ruby",
+  "repository": "https://github.com/cardmagic/solid-objects-ruby",
+  "license": "MIT",
+  "keywords": [
+    "virtual-actors",
+    "actor-model",
+    "ruby",
+    "rails",
+    "sql",
+    "sqlite",
+    "postgresql",
+    "mysql"
+  ]
+}
