@@ -25,6 +25,15 @@
   error. The default `1_000` and any positive integer still drain as
   before, matching the `maxPasses` validation of `drain` in
   solid-objects-js.
+- `SolidObjects::Worker#run_until_idle` now refuses a `max_passes:` that
+  is not a positive integer with an `ArgumentError` of "max_passes must
+  be a positive integer". Before, `max_passes: 0` or a negative value ran
+  no passes and silently returned 0, so a caller could believe the mailbox
+  had been drained when no message was processed, and a non-integer such
+  as `nil`, a `Float`, or a `String` raised `NoMethodError` from
+  `Integer#times` instead of a clear argument error. The default `1_000`
+  and any positive integer still drain as before, matching the `maxTurns`
+  validation of `Worker#runUntilIdle` in solid-objects-js.
 - `solid_objects inspect ACTOR_TYPE ACTOR_ID` prints one actor's
   diagnostics as JSON — incarnation, revision, adapter, mailbox, outbox,
   reminders, retries, and recovery failures — so an operator can triage a

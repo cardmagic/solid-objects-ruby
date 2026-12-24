@@ -76,6 +76,10 @@ module SolidObjects
 
     # @rbs (?max_passes: Integer) -> Integer
     def run_until_idle(max_passes: 1_000)
+      unless max_passes.is_a?(Integer) && max_passes.positive?
+        raise ArgumentError, "max_passes must be a positive integer"
+      end
+
       total = 0
 
       max_passes.times do
