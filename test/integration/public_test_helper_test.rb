@@ -130,6 +130,35 @@ class PublicTestHelperTest < ActiveSupport::TestCase
     assert_includes error.message, "unknown"
   end
 
+  # max_passes: 0 or a negative value used to run no passes and return 0, so
+  # a test could assert on state that was never drained, and a non-integer
+  # such as nil raised NoMethodError from Integer#times instead of a clear
+  # argument error. The helper now refuses the value up front, mirroring the
+  # max_reminders check in run_due_reminders.
+  test "drain rejects a non-positive or non-integer max_passes" do
+    test_case = ActorTestCase.new("unused")
+
+    [ 0, -1, nil ].each do |max_passes|
+      error = assert_raises(ArgumentError) do
+        test_case.drain_solid_objects(max_passes:)
+      end
+
+      assert_match(/max_passes must be a positive integer/, error.message)
+    end
+  end
+
+  test "drain still processes work with the default and an explicit max_passes" do
+    test_case = ActorTestCase.new("unused")
+
+    explicit_reference = HelperActor.ref("explicit-max-passes").async.increment
+    assert_equal 1, test_case.drain_solid_objects(roles: [ :actors ], max_passes: 1)
+    assert_equal "completed", explicit_reference.status
+
+    default_reference = HelperActor.ref("default-max-passes").async.increment
+    assert_equal 1, test_case.drain_solid_objects(roles: [ :actors ])
+    assert_equal "completed", default_reference.status
+  end
+
   test "run due reminders uses an explicit test time" do
     test_case = ActorTestCase.new("unused")
     run_at = 5.minutes.from_now
