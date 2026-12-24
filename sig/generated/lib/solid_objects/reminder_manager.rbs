@@ -1,0 +1,35 @@
+# Generated from lib/solid_objects/reminder_manager.rb with RBS::Inline
+
+module SolidObjects
+  # The operator-facing reminders API. It lists what the reminder scheduler
+  # stored and re-arms what the scheduler paused, so a reminder held by an
+  # operation the actor no longer declares returns through the API instead of
+  # an operator's UPDATE. Both calls go through the deny-by-default
+  # authorize_administration policy.
+  class ReminderManager
+    STATUSES: untyped
+
+    # Lists reminders ordered by id, optionally filtered by actor type and
+    # status, and returns frozen records.
+    # @rbs (?actor_type: String?, ?status: String?, ?limit: Integer?, ?authorization_context: untyped) -> Array[Hash[Symbol, untyped]]
+    def all: (?actor_type: String?, ?status: String?, ?limit: Integer?, ?authorization_context: untyped) -> Array[Hash[Symbol, untyped]]
+
+    # Re-arms a paused reminder: it becomes scheduled for run_at or now, its
+    # error and claim are cleared, and the change is audited. A scheduled
+    # reminder is left untouched; a completed one cannot be resumed. The
+    # schedulers are woken after the commit so the reminder runs again.
+    # @rbs (Integer, ?run_at: Time?, ?authorization_context: untyped) -> Hash[Symbol, untyped]
+    def resume: (Integer, ?run_at: Time?, ?authorization_context: untyped) -> Hash[Symbol, untyped]
+
+    private
+
+    # @rbs (String) -> String
+    def normalized_status!: (String) -> String
+
+    # @rbs (Reminder) -> Hash[Symbol, untyped]
+    def record: (Reminder) -> Hash[Symbol, untyped]
+
+    # @rbs (Symbol, authorization_context: untyped, ?reminder_id: Integer?) -> void
+    def authorize!: (Symbol, authorization_context: untyped, ?reminder_id: Integer?) -> void
+  end
+end

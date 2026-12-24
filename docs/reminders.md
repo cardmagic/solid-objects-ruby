@@ -50,6 +50,35 @@ reminder is not claimed again. Scheduling the same name again arms it. A
 failure of an occurrence that was already enqueued does not pause the
 reminder: retries and dead letters stay on that message.
 
+## Inspect and resume reminders
+
+An operator can administer reminders without actor code.
+`SolidObjects.reminders.all` lists reminder rows ordered by id, optionally
+filtered by `actor_type:` and `status:` (`"scheduled"`, `"paused"`, or
+`"completed"`), limited to `limit:` rows. Each record carries `id`,
+`actor_type`, `actor_id`, `name`, `operation`, `next_run_at`, `status`, and
+`error_class`. A status outside those three raises `ArgumentError`.
+
+`SolidObjects.reminders.resume(id)` re-arms a paused reminder: it becomes
+`"scheduled"` for `run_at:` or now, its `error_class` and claim are cleared,
+and the reminder schedulers are woken after the commit. Resuming a reminder
+that is still `"scheduled"` changes nothing, resuming a `"completed"`
+reminder raises `SolidObjects::ReminderNotPaused`, and an unknown id raises
+`SolidObjects::UnknownReminder`. A resume that changes a reminder writes one
+row to the administration events table.
+
+Both calls go through the deny-by-default `authorize_administration` policy
+with actions `"inspect"` and `"resume"` on the `"reminders"` resource.
+
+```ruby
+SolidObjects.reminders.all(status: "paused", authorization_context: current_admin)
+SolidObjects.reminders.resume(reminder.id, authorization_context: current_admin)
+```
+
+Resume re-arms the reminder as it is stored: the actor must declare the
+reminder's operation again, or the next scheduler pass pauses it again.
+Scheduling the same name still arms a paused reminder without an operator.
+
 ## A schedule call needs an operation
 
 `schedule` returns an object, and the reminder exists only after you call an
