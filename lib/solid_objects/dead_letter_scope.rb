@@ -27,10 +27,16 @@ module SolidObjects
       raise ArgumentError, "unknown dead letter kind #{kind.inspect}"
     end
 
-    # @rbs (?authorization_context: untyped) -> Array[DeadRow]
-    def all(authorization_context: nil)
+    # @rbs (?actor_type: String?, ?actor_id: String?, ?authorization_context: untyped) -> Array[DeadRow]
+    def all(actor_type: nil, actor_id: nil, authorization_context: nil)
       authorize!(:inspect, authorization_context:)
-      dead.includes(:instance).order(updated_at: :desc, id: :desc).map do |row|
+      relation = dead
+      if actor_type || actor_id
+        relation = relation.joins(:instance)
+        relation = relation.where(Instance.table_name => { actor_type: }) if actor_type
+        relation = relation.where(Instance.table_name => { actor_id: }) if actor_id
+      end
+      relation.includes(:instance).order(updated_at: :desc, id: :desc).map do |row|
         DeadRow.new(
           id: row.public_send(identifier),
           kind:,
