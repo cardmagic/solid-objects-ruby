@@ -256,18 +256,24 @@
   or turn off. Every route declares its
   own administration policy and a route declared without one raises at load
   time, so the deny-by-default posture is enforced by construction rather than
-  by remembering to add a check. It changes only three things: an idempotent dead
-  letter retry, a redrive, and instance pause/resume. Retry covers all three
-  kinds. `SolidObjects.dead_letters` keeps its message meaning and answers
-  `effects` and `broadcasts`, so a dead effect or broadcast returns to pending
-  through an API rather than an operator's `UPDATE`, and a dead transmit effect
-  is no longer a lost replay. `redrive` moves a whole scope as a durable task
-  that is idempotent over its filters, cancellable, and advanced in bounded
-  batches by the supervisor. Every retry and task transition writes one row to
-  `solid_objects_administration_events`, so who pressed what is recorded. Pause
-  is an operator brake and not a stop, since a pass already in flight finishes
-  its turn and a synchronous caller waiting on a paused instance times out. The
-  dashboard does not yet surface the scopes or redrive; the API does. The page cost was
+  by remembering to add a check. It changes only four things: an idempotent
+  dead letter retry, a redrive, instance pause/resume, and re-arming paused
+  reminders. Retry covers all three kinds. `SolidObjects.dead_letters` keeps
+  its message meaning and answers `effects` and `broadcasts`, so a dead
+  effect or broadcast returns to pending through an API rather than an
+  operator's `UPDATE`, and a dead transmit effect is no longer a lost replay.
+  `SolidObjects.reminders` lists reminders and re-arms a paused one through
+  the same policy, so a reminder the scheduler paused for an operation the
+  actor no longer declares returns to scheduled through an API rather than an
+  operator's `UPDATE`. `redrive` moves a whole scope as a durable task that
+  is idempotent over its filters, cancellable, and advanced in bounded
+  batches by the supervisor. Every retry, task transition, and reminder resume
+  that changes a reminder writes one row to
+  `solid_objects_administration_events`, so who pressed what is recorded.
+  Pause is an operator brake and not a stop, since a pass already in flight
+  finishes its turn and a synchronous caller waiting on a paused instance
+  times out. The dashboard does not yet surface the scopes, redrive, or
+  reminder administration; the API does. The page cost was
   reasoned about rather than measured: the summary bar issues a fixed set of
   indexed aggregate queries per page, which is why `HEAD /` exists for uptime
   monitors, but no dashboard latency has been benchmarked against a large
