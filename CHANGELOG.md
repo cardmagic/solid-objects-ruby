@@ -66,6 +66,14 @@
   unchanged, and the deny-by-default `authorize_administration` policy still
   applies with filters. This matches the `actorType`/`actorId` filters of
   `runtime.deadLetters.all()` in solid-objects-js.
+- `SolidObjects.dead_letters.effects.all` and
+  `SolidObjects.dead_letters.broadcasts.all` now take the optional
+  `actor_type:` and `actor_id:` filters, so effect and broadcast dead rows
+  can be triaged per actor the way message dead letters already could, for
+  example `SolidObjects.dead_letters.effects.all(actor_type: "payments",
+  authorization_context: current_admin)`. Calls with no filters are
+  unchanged, and the deny-by-default `authorize_administration` policy still
+  applies with filters.
 - `Reference#sync` and `MessageReference#wait` now validate `timeout:`
   before enqueuing or waiting and refuse a bad value with an
   `ArgumentError` of "timeout must be a non-negative finite number of

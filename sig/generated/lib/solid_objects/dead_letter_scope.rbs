@@ -22,8 +22,8 @@ module SolidObjects
     # @rbs (String) -> DeadLetterScope
     def self.for_kind: (String) -> DeadLetterScope
 
-    # @rbs (?authorization_context: untyped) -> Array[DeadRow]
-    def all: (?authorization_context: untyped) -> Array[DeadRow]
+    # @rbs (?actor_type: String?, ?actor_id: String?, ?authorization_context: untyped) -> Array[DeadRow]
+    def all: (?actor_type: String?, ?actor_id: String?, ?authorization_context: untyped) -> Array[DeadRow]
 
     # @rbs (String, ?authorization_context: untyped) -> untyped
     def retry: (String, ?authorization_context: untyped) -> untyped
