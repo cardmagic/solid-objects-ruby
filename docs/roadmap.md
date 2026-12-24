@@ -273,7 +273,7 @@
   Pause is an operator brake and not a stop, since a pass already in flight
   finishes its turn and a synchronous caller waiting on a paused instance
   times out. The dashboard does not yet surface the scopes, redrive, or
-  reminders; the API does. The page cost was
+  reminder administration; the API does. The page cost was
   reasoned about rather than measured: the summary bar issues a fixed set of
   indexed aggregate queries per page, which is why `HEAD /` exists for uptime
   monitors, but no dashboard latency has been benchmarked against a large
