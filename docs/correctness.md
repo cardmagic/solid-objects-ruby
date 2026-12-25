@@ -88,8 +88,8 @@ seconds. Production values differ. Do not copy these values to production.
 
 | Setting | Recipe value | Default | Reason |
 | --- | ---: | ---: | --- |
-| `lease_duration` | 2 seconds | 30 seconds | The pause outlives the lease quickly. |
-| `lease_renewal_interval` | 0.25 seconds | 10 seconds | Renewal must stay below the lease duration. |
+| `lease_duration` | 8 seconds | 30 seconds | The pause outlives the lease quickly. |
+| `lease_renewal_interval` | 5 seconds | 10 seconds | Spaced past the drain-start to pause window so no renewal transaction is in flight when the supervisor pauses; must stay below the lease duration. |
 | SQLite `timeout` in `database.yml` | 500 ms | 5000 ms in a Rails app | A writer stops its wait for the file lock and retries long before its own lease can expire. |
 | `--workers`, `--effect-workers`, `--broadcast-workers`, `--reminder-schedulers` | 1, 0, 0, 0 | 1, 1, 1, 1 | Fewer threads can hold the SQLite write lock when `SIGSTOP` arrives. |
 
@@ -106,10 +106,14 @@ reports `solid_objects.process.pruned`.
 
 The test has no fixed sleep. Each step waits up to 20 seconds for a condition
 that it can see, and a failure prints the log of each process. A run takes
-about 6 seconds. One timing risk remains on SQLite. `SIGSTOP` can arrive while
-another thread of the paused process holds the write lock. Then no process can
-write until the paused process resumes, and the takeover wait fails with the
-logs. The test then stops every process and deletes the temporary directory.
+about 12 seconds. The recipe spaces the first lease renewal (5 seconds) past
+the drain-start to `message.started` window (milliseconds), so no renewal
+transaction is in flight when `SIGSTOP` arrives and the paused process never
+holds the SQLite write lock during the takeover. Without that spacing a
+renewal transaction could be in flight when `SIGSTOP` arrives; the stopped
+process would hold the write lock until it resumed, and the takeover wait
+would fail with `database is locked`. The test then stops every process and
+deletes the temporary directory.
 
 The recipe proves fencing on SQLite with two real supervisor processes. It
 does not prove the same timing on PostgreSQL or MySQL. It does not prove

@@ -7,8 +7,18 @@ require_relative "config/environment"
 require "json"
 
 SolidObjects.configure do |configuration|
-  configuration.lease_duration = 2.0
-  configuration.lease_renewal_interval = 0.25
+  # The lease is short so a paused supervisor's lease expires quickly and the
+  # takeover supervisor can claim within the test's wait budget. Keep the
+  # renewal interval far above the drain-start to first-message.started window
+  # (milliseconds): SIGSTOP at message.started can land while the renewal
+  # thread is inside a renewal transaction, and a stopped process keeps
+  # SQLite's write lock until SIGCONT -- which the test only sends after the
+  # takeover finished. With the first renewal this far out, no renewal
+  # transaction can be in flight when the supervisor pauses itself. Inline
+  # drain-loop renewal keeps an active supervisor's lease alive between
+  # messages, and Configuration#validate! requires duration > interval.
+  configuration.lease_duration = 8.0
+  configuration.lease_renewal_interval = 5.0
 end
 
 events_path = ENV.fetch("SOLID_OBJECTS_FENCING_EVENTS")
