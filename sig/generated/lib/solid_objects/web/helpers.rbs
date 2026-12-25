@@ -90,6 +90,24 @@ module SolidObjects
       # @rbs () -> untyped
       def filtered_instances: () -> untyped
 
+      # The exact actor filters the Dead letters, Effects, Broadcasts, and
+      # Reminders pages share. Where the Instances page matches an actor id as
+      # a substring, these pages match exactly, so one filter names one
+      # identity. A missing, blank, or non-scalar value is no filter at all.
+      # @rbs () -> Hash[String, String]
+      def actor_filters: () -> Hash[String, String]
+
+      # The exact actor filters on rows that carry actor_type and actor_id
+      # themselves: dead letters and reminders.
+      # @rbs (untyped) -> untyped
+      def actor_filtered: (untyped) -> untyped
+
+      # The same exact filters on rows that reach the actor through their
+      # instance, the way DeadLetterScope#all does: effects and broadcasts
+      # carry no actor columns of their own.
+      # @rbs (untyped) -> untyped
+      def actor_filtered_by_instance: (untyped) -> untyped
+
       # @rbs (String) -> untyped
       def mailbox_messages: (String) -> untyped
 

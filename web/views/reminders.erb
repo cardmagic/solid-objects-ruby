@@ -1,6 +1,7 @@
 <section class="panel">
   <h2>Reminders</h2>
   <%= erb(:_status_filter, statuses: SolidObjects::Web::Statistics::REMINDER_STATUSES, selected: @status) %>
+  <%= erb(:_actor_filter, status: @status) %>
 
   <% if @paginator.records.empty? %>
     <p class="empty">No reminder matches this filter.</p>

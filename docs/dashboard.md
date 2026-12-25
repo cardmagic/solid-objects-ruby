@@ -103,7 +103,12 @@ reminders, effects, broadcasts, and dead letters for that identity.
 first. Mailbox lag on the summary bar is the age of the oldest message that is
 already due, which is how far behind the workers are.
 
-**Reminders, effects, broadcasts, processes.** Status filtered lists.
+**Reminders, effects, broadcasts.** Status filtered lists that also filter by
+actor type and actor ID, matched exactly — unlike the Instances page's
+substring match — through `?actor_type=` and `?actor_id=`. The Effects and
+Broadcasts lists name each row's actor, linked to its instance page.
+
+**Processes.** Status filtered list.
 
 ## Charts
 
@@ -134,7 +139,8 @@ Set these before the first request. The middleware stack and the compiled
 templates are built once and cached.
 
 **Dead letters.** The exception, its message, and its backtrace, with a retry
-button.
+button. The list filters by actor type and actor ID, matched exactly, and a
+retry returns to the filtered list.
 
 ## Actions
 

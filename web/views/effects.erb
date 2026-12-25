@@ -1,6 +1,7 @@
 <section class="panel">
   <h2>Effects</h2>
   <%= erb(:_status_filter, statuses: SolidObjects::Web::Statistics::EFFECT_STATUSES, selected: @status) %>
+  <%= erb(:_actor_filter, status: @status) %>
 
   <% if @paginator.records.empty? %>
     <p class="empty">No effect matches this filter.</p>
@@ -20,7 +21,7 @@
         <% @paginator.records.each do |effect| %>
           <tr>
             <td><%= h(effect.name) %></td>
-            <td><a href="<%= h(path_to("/instances/#{effect.instance_id}")) %>">instance <%= number(effect.instance_id) %></a></td>
+            <td><a href="<%= h(path_to("/instances/#{effect.instance_id}")) %>"><%= actor_label(effect.instance) %></a></td>
             <td><%= status_label(effect.status) %></td>
             <td><%= number(effect.attempt_count) %> / <%= number(effect.max_attempts) %></td>
             <td><%= relative_time(effect.available_at) %></td>

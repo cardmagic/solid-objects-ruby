@@ -1,0 +1,14 @@
+<form class="filters-form" method="get" action="<%= h(path_to(current_path)) %>">
+  <label>
+    Actor type
+    <input type="search" name="actor_type" value="<%= h(actor_filters["actor_type"]) %>" />
+  </label>
+  <label>
+    Actor id (exact match)
+    <input type="search" name="actor_id" value="<%= h(actor_filters["actor_id"]) %>" />
+  </label>
+  <% if locals[:status] %>
+    <input type="hidden" name="status" value="<%= h(locals[:status]) %>" />
+  <% end %>
+  <button type="submit">Filter</button>
+</form>
