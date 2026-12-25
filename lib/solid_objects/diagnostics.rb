@@ -16,10 +16,12 @@ module SolidObjects
       instance = Instance.find_by(actor_type: reference.actor_type, actor_id: reference.actor_id)
       now = SolidObjects.database_adapter.database_now
       instance_id = instance&.id
-      mailbox = ReadyMessage.where(instance_id:).order(:available_at).limit(limit + 1).pluck(:available_at) +
-        ClaimedMessage.where(instance_id:).order(:claimed_at).limit(limit + 1).pluck(:claimed_at)
-      outbox = Effect.where(instance_id:, status: %w[pending processing]).order(:available_at).limit(limit + 1).pluck(:available_at) +
-        Broadcast.where(instance_id:, status: %w[pending processing]).order(:available_at).limit(limit + 1).pluck(:available_at)
+      ready = ReadyMessage.where(instance_id:).order(:available_at).limit(limit + 1).pluck(:available_at)
+      claimed = ClaimedMessage.where(instance_id:).order(:claimed_at).limit(limit + 1).pluck(:claimed_at)
+      pending_effects = Effect.where(instance_id:, status: "pending").order(:available_at).limit(limit + 1).pluck(:available_at)
+      processing_effects = Effect.where(instance_id:, status: "processing").order(:available_at).limit(limit + 1).pluck(:available_at)
+      pending_broadcasts = Broadcast.where(instance_id:, status: "pending").order(:available_at).limit(limit + 1).pluck(:available_at)
+      processing_broadcasts = Broadcast.where(instance_id:, status: "processing").order(:available_at).limit(limit + 1).pluck(:available_at)
       reminders = Reminder.where(instance_id:, status: %w[scheduled paused]).order(:next_run_at).limit(limit + 1).pluck(:next_run_at)
       retries = ReadyMessage.joins(:message).where(instance_id:).where.not(Message.table_name => { error: nil }).order(:available_at).limit(limit + 1).pluck(:available_at)
       recovery_messages = Message.where(instance_id:, delivery_mode: "internal").where("idempotency_key LIKE ?", "effect:%:recovery").select(:id)
@@ -32,8 +34,19 @@ module SolidObjects
         "adapter" => DatabaseAdapter.family(Record.connection).to_s,
         "occurredAt" => now.utc.iso8601(3),
         "limit" => limit,
-        "mailbox" => summarize(mailbox, now:, limit:),
-        "outbox" => summarize(outbox, now:, limit:),
+        "mailbox" => summarize(ready + claimed, now:, limit:),
+        "claimed" => summarize(claimed, now:, limit:),
+        "outbox" => summarize(pending_effects + processing_effects + pending_broadcasts + processing_broadcasts, now:, limit:),
+        "outboxBreakdown" => {
+          "effects" => {
+            "pending" => summarize(pending_effects, now:, limit:),
+            "processing" => summarize(processing_effects, now:, limit:)
+          },
+          "broadcasts" => {
+            "pending" => summarize(pending_broadcasts, now:, limit:),
+            "processing" => summarize(processing_broadcasts, now:, limit:)
+          }
+        },
         "reminders" => summarize(reminders, now:, limit:),
         "retries" => summarize(retries, now:, limit:),
         "recoveryFailures" => summarize(recovery_failures, now:, limit:)

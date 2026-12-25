@@ -32,6 +32,16 @@ module SolidObjects
     "oldestAgeMilliseconds" => Integer?
   }
 
+  type diagnostic_status_summary = {
+    "pending" => diagnostic_summary,
+    "processing" => diagnostic_summary
+  }
+
+  type actor_outbox_breakdown = {
+    "effects" => diagnostic_status_summary,
+    "broadcasts" => diagnostic_status_summary
+  }
+
   type actor_diagnostics = {
     "actorType" => String,
     "actorId" => String,
@@ -41,7 +51,9 @@ module SolidObjects
     "occurredAt" => String,
     "limit" => Integer,
     "mailbox" => diagnostic_summary,
+    "claimed" => diagnostic_summary,
     "outbox" => diagnostic_summary,
+    "outboxBreakdown" => actor_outbox_breakdown,
     "reminders" => diagnostic_summary,
     "retries" => diagnostic_summary,
     "recoveryFailures" => diagnostic_summary
