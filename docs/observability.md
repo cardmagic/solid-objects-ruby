@@ -162,10 +162,17 @@ identifiers are returned. Samples are observations across several queries,
 not an atomic fleet snapshot. Large queues can still require database scanning;
 the bound limits materialized rows and response size, not query execution time.
 
-Categories are mailbox (ready and claimed), outbox (pending and processing effects
-and broadcasts), reminders (scheduled and paused), retries (failed messages still
-eligible to run), and recoveryFailures (dead internal effect recovery
-callback messages). Durable Objects does not implement process-heartbeat effect recovery;
+Categories are mailbox (ready and claimed), claimed (the claimed membership
+rows on their own), outbox (pending and processing effects and broadcasts),
+reminders (scheduled and paused), retries (failed messages still eligible to
+run), and recoveryFailures (dead internal effect recovery callback messages).
+`claimed` lets an operator see in-flight activations without adding them to the
+mailbox count; the schema allows one claimed message per instance, so it
+returns zero or one. `outboxBreakdown` splits the combined outbox counts into
+`effects.pending`, `effects.processing`, `broadcasts.pending`, and
+`broadcasts.processing` so a stuck kind is visible on its own; the combined
+`mailbox` and `outbox` summaries are unchanged, and each new summary applies
+the same per-category limit. Durable Objects does not implement process-heartbeat effect recovery;
 its recoveryFailures category is empty. Recovery failures are durable records,
 not a history of transient database or exporter exceptions.
 

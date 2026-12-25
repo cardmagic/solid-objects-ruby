@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `reference.diagnostics` and `bundle exec solid_objects inspect` now report
+  claimed mailbox rows separately as `claimed`, and split the outbox into
+  `outboxBreakdown` with `effects.pending`, `effects.processing`,
+  `broadcasts.pending`, and `broadcasts.processing` summaries, so operators can
+  see in-flight activations and a stuck effect or broadcast kind on their own.
+  The combined `mailbox` and `outbox` summaries are unchanged, and every
+  summary keeps the same `sampled`, `truncated`, and `oldestAgeMilliseconds`
+  shape under the per-category limit. This matches the diagnostics breakdown
+  of solid-objects-js.
 - New `SolidObjects.reminders` administration API, matching the JS runtime's
   `runtime.reminders`: `SolidObjects.reminders.all` lists reminder rows as
   frozen records with `id`, `actor_type`, `actor_id`, `name`, `operation`,
