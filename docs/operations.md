@@ -484,6 +484,44 @@ Automatic redrive on a schedule is deliberately absent. A dead row means a
 person decided something, and these APIs give that person an alternative to an
 `UPDATE` against a runtime table.
 
+## Pause and resume an instance
+
+An operator can hold one actor instance without deleting it or rewriting
+tables. `SolidObjects.administration.pause` and `.resume` are the audited,
+programmatic counterparts of the dashboard's pause and resume buttons:
+
+```ruby
+SolidObjects.administration.pause(actor_type: "ShoppingCart", actor_id: "42",
+  authorization_context: current_admin)
+# => { actor_type: "ShoppingCart", actor_id: "42", paused: true, changed: true }
+
+SolidObjects.administration.resume(actor_type: "ShoppingCart", actor_id: "42",
+  authorization_context: current_admin)
+```
+
+Pause is an operator brake and not a stop. While an instance is paused,
+activation stops claiming its messages, so `async` work and the messages that
+due reminders stage stay in the mailbox until the instance is resumed. A pass
+already in flight finishes its turn, and a synchronous caller waiting on a
+paused instance times out rather than being answered. Resume clears the paused
+state and signals the wake-up adapter after the commit, so held messages are
+picked up promptly and drain in sequence order.
+
+Both calls go through the deny-by-default `authorize_administration` policy
+with actions `"pause"` and `"resume"` on the `"instances"` resource, the same
+actions and resources the dashboard's pause and resume routes declare. A
+refused caller raises `SolidObjects::Unauthorized` and changes nothing.
+
+A pause or resume that changes the instance writes one `instance.pause` or
+`instance.resume` row to `solid_objects_administration_events`, holding the
+identity from `administration_identity`, so who pressed what is recorded.
+Pausing an instance that is already paused, or resuming one that is not
+paused, changes nothing, writes no event, and reports `changed: false`. An
+unknown instance raises `SolidObjects::UnknownInstance`. Actor type and ID are
+normalized to strings the way references are, so
+`pause(actor_type: :worker, actor_id: 7)` addresses the same instance as
+`pause(actor_type: "worker", actor_id: "7")`.
+
 ## Graceful shutdown
 
 The supervisor requests shutdown, stops new claims, lets active loops return,

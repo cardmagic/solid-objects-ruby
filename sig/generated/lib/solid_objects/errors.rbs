@@ -28,6 +28,9 @@ module SolidObjects
   class UnknownReminder < Error
   end
 
+  class UnknownInstance < Error
+  end
+
   class ReminderNotPaused < Error
   end
 
