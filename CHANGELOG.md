@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-26
+
 - The operator dashboard's Dead letters, Effects, Broadcasts, and Reminders
   pages now filter by actor type and actor ID — `?actor_type=counter&actor_id=one`
   — matched exactly; on Effects, Broadcasts, and Reminders the actor filter
@@ -134,47 +136,6 @@
   and 0, negative, and NaN intervals are still refused with "reminder interval
   must be positive". A non-finite interval is refused with "reminder interval
   must be finite".
-- On SQLite, a process that stops, or that another process cleans up after it
-  dies, no longer holds the write lock while it reads every effect. Before,
-  `ProcessRegistry.deregister` released the effects of the process with one
-  `UPDATE` that combined `claimed_by = ?` with a `NOT IN` subquery. When the
-  statistics show nearly every effect unclaimed, which is the usual result of
-  `ANALYZE`, SQLite did not use an index on `claimed_by` for that statement
-  and scanned the whole effects table. With millions of effects the scan took
-  about 30 seconds, and every other writer waited. Deregistration now reads
-  the ids of the claimed effects through the index first, then updates those
-  rows by primary key, with the same conditions as before. This needs an
-  index on `effects.claimed_by`. MySQL creates one for the foreign key. The
-  migrations do not create one on SQLite or PostgreSQL, so there the lookup
-  still reads the table, as before.
-- On SQLite, `SolidObjects::InstancePruner#prune` no longer holds the write
-  lock while it reads whole tables. Before, each instance that it deleted had
-  its own write transaction, and in that transaction the pruner checked the
-  instance again with subqueries that read every unfinished effect and every
-  undelivered broadcast. With many effects, each transaction held the lock for
-  seconds, the next one took it again at once, and other writers waited past
-  their busy timeout with `SQLite3::BusyException: database is locked`. The
-  pruner still selects its candidates with the same rules, outside a
-  transaction. In the transaction it now reads the instance and its pending
-  work through the `instance_id` indexes only. An instance that gets pending
-  work after its selection is still kept.
-- On SQLite, the process heartbeat of `solid_objects start` now retries a busy
-  write lock up to `config.lock_retry_attempts` times, as registration does
-  since 1.2.3. Before, a heartbeat that waited one busy timeout raised
-  `ActiveRecord::StatementTimeout`. The supervisor replaced the role, and a
-  second failure stopped the command with status 1. If the lock is still held
-  after the last attempt, the heartbeat raises as before.
-- On SQLite, `solid_objects start` no longer exits when another connection
-  holds the write lock while the process registers its workers, effect
-  executors, broadcast executors, and reminder schedulers. Before, each
-  registration waited one SQLite busy timeout and then the command exited with
-  status 1 and `ActiveRecord::StatementTimeout: SQLite3::BusyException:
-  database is locked`. This can happen during a deploy, while the old process
-  still stops. Registration now retries a busy lock up to
-  `config.lock_retry_attempts` times (default 10), as other writes outside a
-  `sync` call already do. Each attempt still waits the busy timeout of the
-  database connection. If the lock is still held after the last attempt, the
-  command exits as before.
 - The example application in `examples/application/` now works with its own
   policy. Before, every cart and chat room request failed. The controllers put
   `authorization_context:` in the direct call form, which gives the policy no
@@ -339,6 +300,56 @@
   `context.id`, the runtime process, crash recovery and fencing, verification,
   and limits, and links to the existing documentation. The skill and manifests
   are not included in the published gem. Documentation only.
+
+## 1.2.5 - 2026-12-10
+
+- On SQLite, a process that stops, or that another process cleans up after it
+  dies, no longer holds the write lock while it reads every effect. Before,
+  `ProcessRegistry.deregister` released the effects of the process with one
+  `UPDATE` that combined `claimed_by = ?` with a `NOT IN` subquery. When the
+  statistics show nearly every effect unclaimed, which is the usual result of
+  `ANALYZE`, SQLite did not use an index on `claimed_by` for that statement
+  and scanned the whole effects table. With millions of effects the scan took
+  about 30 seconds, and every other writer waited. Deregistration now reads
+  the ids of the claimed effects through the index first, then updates those
+  rows by primary key, with the same conditions as before. This needs an
+  index on `effects.claimed_by`. MySQL creates one for the foreign key. The
+  migrations do not create one on SQLite or PostgreSQL, so there the lookup
+  still reads the table, as before.
+
+## 1.2.4 - 2026-12-10
+
+- On SQLite, `SolidObjects::InstancePruner#prune` no longer holds the write
+  lock while it reads whole tables. Before, each instance that it deleted had
+  its own write transaction, and in that transaction the pruner checked the
+  instance again with subqueries that read every unfinished effect and every
+  undelivered broadcast. With many effects, each transaction held the lock for
+  seconds, the next one took it again at once, and other writers waited past
+  their busy timeout with `SQLite3::BusyException: database is locked`. The
+  pruner still selects its candidates with the same rules, outside a
+  transaction. In the transaction it now reads the instance and its pending
+  work through the `instance_id` indexes only. An instance that gets pending
+  work after its selection is still kept.
+- On SQLite, the process heartbeat of `solid_objects start` now retries a busy
+  write lock up to `config.lock_retry_attempts` times, as registration does
+  since 1.2.3. Before, a heartbeat that waited one busy timeout raised
+  `ActiveRecord::StatementTimeout`. The supervisor replaced the role, and a
+  second failure stopped the command with status 1. If the lock is still held
+  after the last attempt, the heartbeat raises as before.
+
+## 1.2.3 - 2026-12-10
+
+- On SQLite, `solid_objects start` no longer exits when another connection
+  holds the write lock while the process registers its workers, effect
+  executors, broadcast executors, and reminder schedulers. Before, each
+  registration waited one SQLite busy timeout and then the command exited with
+  status 1 and `ActiveRecord::StatementTimeout: SQLite3::BusyException:
+  database is locked`. This can happen during a deploy, while the old process
+  still stops. Registration now retries a busy lock up to
+  `config.lock_retry_attempts` times (default 10), as other writes outside a
+  `sync` call already do. Each attempt still waits the busy timeout of the
+  database connection. If the lock is still held after the last attempt, the
+  command exits as before.
 
 ## 1.2.2 - 2026-12-07
 
