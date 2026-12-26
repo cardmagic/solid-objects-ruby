@@ -129,6 +129,15 @@ class WebActorFilterTest < WebTestCase
       last_failed_at: @now
     )
 
+    # The rendered retry form carries the current filters, so pressing the
+    # button returns to the same slice the operator filtered to. The filter
+    # excludes the retry dead letter above, so the assertion targets the
+    # seeded row the filtered page actually renders.
+    list = get("/dead_letters", "actor_type" => ALPHA, "actor_id" => "a1")
+    visible = SolidObjects::DeadLetter.where(actor_type: ALPHA, actor_id: "a1").first
+    assert_includes list.body,
+      "/dead_letters/#{visible.id}/retry?actor_type=#{ALPHA}&amp;actor_id=a1"
+
     response = post(
       "/dead_letters/#{dead_letter.id}/retry",
       "actor_type" => ALPHA,
@@ -357,6 +366,19 @@ class WebActorFilterTest < WebTestCase
     [ [ "/dead_letters", "filter-dead" ], [ "/effects", "filter-effect" ],
       [ "/broadcasts", "filter-broadcast" ], [ "/reminders", "filter-reminder" ] ].each do |path, prefix|
       response = get(path, "actor_type" => "  ", "actor_id" => "")
+
+      assert_equal 200, response.status, path
+      assert_includes response.body, "1&ndash;3 of 3", path
+      ACTOR_IDS.values.flatten.each do |actor_id|
+        assert_includes response.body, "<td>#{prefix}-#{actor_id}</td>", path
+      end
+    end
+  end
+
+  test "treats array-valued actor filters as no filter on every page" do
+    [ [ "/dead_letters", "filter-dead" ], [ "/effects", "filter-effect" ],
+      [ "/broadcasts", "filter-broadcast" ], [ "/reminders", "filter-reminder" ] ].each do |path, prefix|
+      response = get(path, "actor_type[]" => ALPHA, "actor_id[]" => "a1")
 
       assert_equal 200, response.status, path
       assert_includes response.body, "1&ndash;3 of 3", path
