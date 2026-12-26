@@ -6,7 +6,10 @@
 /test/dummy/storage
 /test/dummy/tmp
 /tmp
-/.claude
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/verify/
 /.codex
 /node_modules
 /gemfiles/*.lock
