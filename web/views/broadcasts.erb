@@ -1,6 +1,7 @@
 <section class="panel">
   <h2>Broadcasts</h2>
   <%= erb(:_status_filter, statuses: SolidObjects::Web::Statistics::BROADCAST_STATUSES, selected: @status) %>
+  <%= erb(:_actor_filter, status: @status) %>
 
   <% if @paginator.records.empty? %>
     <p class="empty">No broadcast matches this filter.</p>
@@ -20,7 +21,7 @@
         <% @paginator.records.each do |broadcast| %>
           <tr>
             <td><%= h(broadcast.observable_name) %></td>
-            <td><a href="<%= h(path_to("/instances/#{broadcast.instance_id}")) %>">instance <%= number(broadcast.instance_id) %></a></td>
+            <td><a href="<%= h(path_to("/instances/#{broadcast.instance_id}")) %>"><%= actor_label(broadcast.instance) %></a></td>
             <td><%= status_label(broadcast.status) %></td>
             <td><%= number(broadcast.state_version) %></td>
             <td><%= number(broadcast.attempt_count) %></td>

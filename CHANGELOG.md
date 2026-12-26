@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The operator dashboard's Dead letters, Effects, Broadcasts, and Reminders
+  pages now filter by actor type and actor ID — `?actor_type=counter&actor_id=one`
+  — matched exactly; on Effects, Broadcasts, and Reminders the actor filter
+  combines with the page's status filter. The Effects and Broadcasts lists
+  also name each row's actor, linked to its instance page. Actor filters
+  survive status links, pagination, and the redirect after retrying a dead
+  letter. The Instances page keeps its broader actor id substring match.
 - `reference.diagnostics` and `bundle exec solid_objects inspect` now report
   claimed mailbox rows separately as `claimed`, and split the outbox into
   `outboxBreakdown` with `effects.pending`, `effects.processing`,

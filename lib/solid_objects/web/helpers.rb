@@ -179,6 +179,41 @@ module SolidObjects
         )
       end
 
+      # The exact actor filters the Dead letters, Effects, Broadcasts, and
+      # Reminders pages share. Where the Instances page matches an actor id as
+      # a substring, these pages match exactly, so one filter names one
+      # identity. A missing, blank, or non-scalar value is no filter at all.
+      # @rbs () -> Hash[String, String]
+      def actor_filters
+        %w[actor_type actor_id].each_with_object({}) do |name, filters|
+          value = url_params(name)
+          next unless value.is_a?(String) && !value.strip.empty?
+
+          filters[name] = value
+        end
+      end
+
+      # The exact actor filters on rows that carry actor_type and actor_id
+      # themselves: dead letters and reminders.
+      # @rbs (untyped) -> untyped
+      def actor_filtered(relation)
+        filters = actor_filters
+        return relation if filters.empty?
+
+        relation.where(filters)
+      end
+
+      # The same exact filters on rows that reach the actor through their
+      # instance, the way DeadLetterScope#all does: effects and broadcasts
+      # carry no actor columns of their own.
+      # @rbs (untyped) -> untyped
+      def actor_filtered_by_instance(relation)
+        filters = actor_filters
+        return relation if filters.empty?
+
+        relation.joins(:instance).where(Instance.table_name => filters)
+      end
+
       # @rbs (String) -> untyped
       def mailbox_messages(membership)
         membership_model = (membership == "claimed") ? ClaimedMessage : ReadyMessage

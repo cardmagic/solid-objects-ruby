@@ -1,5 +1,6 @@
 <section class="panel">
   <h2>Dead letters</h2>
+  <%= erb(:_actor_filter) %>
 
   <% if @paginator.records.empty? %>
     <p class="empty">No message has exhausted its attempts.</p>
@@ -27,7 +28,7 @@
               <% if dead_letter.retried_message_id %>
                 <a href="<%= h(path_to("/messages/#{dead_letter.retried_message_id}")) %>">retried</a>
               <% else %>
-                <%= form_to("/dead_letters/#{dead_letter.id}/retry") %>
+                <%= form_to("/dead_letters/#{dead_letter.id}/retry#{query_string}") %>
                   <button type="submit">Retry</button>
                 </form>
               <% end %>

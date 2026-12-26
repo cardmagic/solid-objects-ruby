@@ -111,26 +111,33 @@ module SolidObjects
       get "/reminders", policy: { action: "index", resource: "reminders" } do
         @status = filter_value(Statistics::REMINDER_STATUSES)
         relation = Reminder.order(next_run_at: :asc, id: :asc)
-        @paginator = paginate(@status ? relation.where(status: @status) : relation)
+        relation = relation.where(status: @status) if @status
+        @paginator = paginate(actor_filtered(relation))
         erb(:reminders)
       end
 
       get "/effects", policy: { action: "index", resource: "effects" } do
         @status = filter_value(Statistics::EFFECT_STATUSES)
-        relation = Effect.order(id: :desc)
-        @paginator = paginate(@status ? relation.where(status: @status) : relation)
+        # The instance is eager loaded because the list names the actor, and
+        # the actor filter reaches an effect through it.
+        relation = Effect.includes(:instance).order(id: :desc)
+        relation = relation.where(status: @status) if @status
+        @paginator = paginate(actor_filtered_by_instance(relation))
         erb(:effects)
       end
 
       get "/broadcasts", policy: { action: "index", resource: "broadcasts" } do
         @status = filter_value(Statistics::BROADCAST_STATUSES)
-        relation = Broadcast.order(id: :desc)
-        @paginator = paginate(@status ? relation.where(status: @status) : relation)
+        # The instance is eager loaded because the list names the actor, and
+        # the actor filter reaches a broadcast through it.
+        relation = Broadcast.includes(:instance).order(id: :desc)
+        relation = relation.where(status: @status) if @status
+        @paginator = paginate(actor_filtered_by_instance(relation))
         erb(:broadcasts)
       end
 
       get "/dead_letters", policy: { action: "index", resource: "dead_letters" } do
-        @paginator = paginate(DeadLetter.order(last_failed_at: :desc, id: :desc))
+        @paginator = paginate(actor_filtered(DeadLetter.order(last_failed_at: :desc, id: :desc)))
         erb(:dead_letters)
       end
 
@@ -146,7 +153,9 @@ module SolidObjects
       # instead of being handed a bare 500 from the Rack handler.
       post "/dead_letters/:id/retry", policy: { action: "retry", resource: "dead_letters" } do
         SolidObjects.dead_letters.retry(route_params(:id).to_i, authorization_context: self)
-        redirect("/dead_letters")
+        # The retry form carries the current filters, so the redirected list
+        # keeps showing the same slice the operator was working in.
+        redirect("/dead_letters#{query_string}")
       rescue Unauthorized
         raise
       rescue SolidObjects::Error => error
