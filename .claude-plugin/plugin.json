@@ -1,6 +1,6 @@
 {
   "name": "solid-objects",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "SQL-backed virtual actor library for Ruby on Rails: durable state, ordered updates, delayed work, and transactional effects",
   "author": {
     "name": "Lucas Carlson",
