@@ -5,6 +5,25 @@
 
 **Open Source Durable Objects in your Rails app.**
 
+In a shopping cart, paying twice at the same time is a big problem. The payment provider might time out, and your Rails site could be restarting before recovery finishes.
+
+To deal with this safely, you often need logic scattered between 7-10 files like database row locks, Redis locks, delayed jobs, retries, and cleanup code to keep that process straight. They are not all large, but they must agree about the same payment state and failure rules. That coordination is the difficult part.
+
+With Solid Objects, one actor in one file owns each shopping cart's full state and recovery work. Method calls on that object run one at a time, state lives in your existing SQL database, and scheduled recovery resume after restarts.
+
+Solid Object Rails Actors elegantly fit anything where one identifiable thing must remember state, handle competing requests in order, or wake up later:
+
+- Ticket holds and reservations
+- Multiplayer games and shared rooms
+- Shopping carts and checkout recovery
+- Low-rate quotas and account limits
+- Session expiration
+- Job leases and workflows
+- Connected devices
+- Collaborative documents
+
+And so much more.
+
 Solid Objects is a SQL-backed virtual actor library for Ruby on Rails, with
 durable state, ordered operations, and automatic activation. Each actor has a
 stable identity, and its state lives in the SQL database that your app already
@@ -27,26 +46,6 @@ runs it in production. That is a count of users, not a measure of load. The
 
 **It is not** Solid Queue, SolidJS, or the `service_actor` gem, and it is not
 affiliated with Rails or Cloudflare.
-
-In a shopping cart, paying twice at the same time is a big problem. The payment provider might time out, and your Rails site could be restarting before recovery finishes.
-
-To deal with this safely, you often need logic scattered between 7-10 files like database row locks, Redis locks, delayed jobs, retries, and cleanup code to keep that process straight. They are not all large, but they must agree about the same payment state and failure rules. That coordination is the difficult part.
-
-With Solid Objects, one actor in one file owns each shopping cart's full state and recovery work. Method calls on that object run one at a time, state lives in your existing SQL database, and scheduled recovery resume after restarts.
-
-Solid Object Rails Actors elegantly fit anything where one identifiable thing must remember state, handle competing requests in order, or wake up later:
-
-- Ticket holds and reservations
-- Multiplayer games and shared rooms
-- Shopping carts and checkout recovery
-- Low-rate quotas and account limits
-- Session expiration
-- Job leases and workflows
-- Connected devices
-- Collaborative documents
-
-And so much more.
-
 
 ## Contents
 
