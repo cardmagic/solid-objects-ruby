@@ -194,8 +194,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    outputs:
-      hashes: ${{ steps.subjects.outputs.hashes }}
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -210,9 +209,17 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$version"
       - name: Build gem
         run: gem build solid_objects.gemspec
-      - name: Record gem digest for provenance
-        id: subjects
-        run: echo "hashes=$(sha256sum solid_objects-*.gem | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - name: Attest gem provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: solid_objects-*.gem
+      - name: Prepare provenance asset
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          gem_file=$(echo solid_objects-*.gem)
+          cp "$BUNDLE" "${gem_file}.intoto.jsonl"
       - name: Configure RubyGems credentials
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f
       - name: Push to RubyGems
@@ -220,18 +227,8 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          files: solid_objects-*.gem
+          files: |
+            solid_objects-*.gem
+            solid_objects-*.gem.intoto.jsonl
           generate_release_notes: true
 
-  # Generate SLSA provenance for the released gem and attach it to the GitHub
-  # release as solid_objects-X.Y.Z.gem.intoto.jsonl.
-  provenance:
-    needs: [release]
-    permissions:
-      actions: read # Needed to detect the workflow path.
-      id-token: write # Needed to sign the provenance.
-      contents: write # Needed to upload the provenance to the release.
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
-    with:
-      base64-subjects: "${{ needs.release.outputs.hashes }}"
-      upload-assets: true
