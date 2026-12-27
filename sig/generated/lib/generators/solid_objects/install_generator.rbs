@@ -3,11 +3,25 @@
 module SolidObjects
   module Generators
     class InstallGenerator < Rails::Generators::Base
+      AGENTS_FILE: String
+
+      AGENTS_POINTER_MARKER: String
+
+      AGENTS_POINTER_SECTION: ::String
+
       # @rbs () -> void
       def copy_initializer: () -> void
 
       # @rbs () -> void
       def copy_migrations: () -> void
+
+      # @rbs () -> void
+      def add_agents_pointer: () -> void
+
+      private
+
+      # @rbs (String) -> String
+      def appended_agents_section: (String) -> String
     end
   end
 end

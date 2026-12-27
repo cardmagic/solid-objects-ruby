@@ -18,6 +18,12 @@
   `SolidObjects::UnknownInstance`. The actor ID is normalized to a string.
   This matches the `runtime.administration.pause` and
   `runtime.administration.resume` pair of solid-objects-js.
+- `bin/rails generate solid_objects:install` now also adds an `AGENTS.md`
+  pointer to the agent guide that ships with the gem: it creates `AGENTS.md`
+  when the app has none, appends the pointer section when the app already has
+  an `AGENTS.md`, and leaves the file unchanged when the pointer is already
+  present. The pointer tells coding agents to run `bundle show solid_objects`
+  and read `docs/agents.md` inside the installed gem.
 
 ## 1.3.0 - 2026-12-26
 
