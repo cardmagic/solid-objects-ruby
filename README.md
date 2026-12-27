@@ -11,6 +11,12 @@ stable identity, and its state lives in the SQL database that your app already
 uses. [Virtual actors in Ruby on Rails](docs/virtual-actors.md) explains the
 model.
 
+**Correctness evidence.** Delivery is at least once, not exactly once. See the
+[race-condition guide](docs/guides/race-conditions.md), the
+[concurrent-process and restart-recovery checks](examples/quickstart/README.md#what-the-check-proves),
+and the [SQLite fencing check](docs/correctness.md#observe-fencing-with-two-supervisors-on-sqlite).
+External effects still require idempotency.
+
 **Status.** Version 1.0: the public API follows semantic versioning and does
 not break before 2.0. [Versioning](docs/versioning.md) gives the limits of the
 promise.
