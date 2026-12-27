@@ -5,9 +5,31 @@ module SolidObjects
     # @rbs (?authorization_context: untyped) -> Array[Hash[Symbol, untyped]]
     def processes: (?authorization_context: untyped) -> Array[Hash[Symbol, untyped]]
 
+    # Pauses one actor instance: activation stops claiming its messages, so
+    # queued work and the messages that due reminders stage stay in the
+    # mailbox until the instance is resumed. A pass already running is not
+    # interrupted. This is the audited counterpart of the dashboard's pause
+    # button, for applications, rake tasks, and consoles. Pausing an instance
+    # that is already paused changes nothing and reports `changed: false`.
+    # @rbs (actor_type: String, actor_id: String | Integer, ?authorization_context: untyped) -> Hash[Symbol, untyped]
+    def pause: (actor_type: String, actor_id: String | Integer, ?authorization_context: untyped) -> Hash[Symbol, untyped]
+
+    # Resumes a paused instance: the held messages run in the order they were
+    # enqueued, and the actor workers are woken so they pick the work up
+    # promptly. Resuming an instance that is not paused changes nothing and
+    # reports `changed: false`.
+    # @rbs (actor_type: String, actor_id: String | Integer, ?authorization_context: untyped) -> Hash[Symbol, untyped]
+    def resume: (actor_type: String, actor_id: String | Integer, ?authorization_context: untyped) -> Hash[Symbol, untyped]
+
     private
 
     # @rbs (?authorization_context: untyped) -> void
     def authorize!: (?authorization_context: untyped) -> void
+
+    # @rbs (String, authorization_context: untyped) -> void
+    def authorize_instance!: (String, authorization_context: untyped) -> void
+
+    # @rbs (actor_type: String, actor_id: String | Integer, action: String, authorization_context: untyped) -> Hash[Symbol, untyped]
+    def change_paused: (actor_type: String, actor_id: String | Integer, action: String, authorization_context: untyped) -> Hash[Symbol, untyped]
   end
 end

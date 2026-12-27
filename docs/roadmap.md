@@ -267,12 +267,15 @@
   actor no longer declares returns to scheduled through an API rather than an
   operator's `UPDATE`. `redrive` moves a whole scope as a durable task that
   is idempotent over its filters, cancellable, and advanced in bounded
-  batches by the supervisor. Every retry, task transition, and reminder resume
-  that changes a reminder writes one row to
+  batches by the supervisor. Every retry, task transition, reminder resume,
+  and instance pause or resume that changes its row writes one row to
   `solid_objects_administration_events`, so who pressed what is recorded.
   Pause is an operator brake and not a stop, since a pass already in flight
   finishes its turn and a synchronous caller waiting on a paused instance
-  times out. The dashboard does not yet surface the scopes, redrive, or
+  times out. `SolidObjects.administration.pause` and `.resume` apply the same
+  brake to one actor through the same `pause` and `resume` actions on the
+  `instances` resource, and a no-op pause or resume writes no event. The
+  dashboard does not yet surface the scopes, redrive, or
   reminder administration; the API does. The page cost was
   reasoned about rather than measured: the summary bar issues a fixed set of
   indexed aggregate queries per page, which is why `HEAD /` exists for uptime
