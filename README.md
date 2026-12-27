@@ -1,7 +1,10 @@
 # Solid Objects for Rails
 
 [![CI](https://github.com/cardmagic/solid-objects-ruby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cardmagic/solid-objects-ruby/actions/workflows/ci.yml)
-[![gem](https://img.shields.io/gem/v/solid_objects)](https://rubygems.org/gems/solid_objects)
+[![Gem version](https://img.shields.io/gem/v/solid_objects)](https://rubygems.org/gems/solid_objects)
+[![Gem downloads](https://img.shields.io/gem/dt/solid_objects)](https://rubygems.org/gems/solid_objects)
+[![License: MIT](https://img.shields.io/github/license/cardmagic/solid-objects-ruby)](https://github.com/cardmagic/solid-objects-ruby/blob/main/MIT-LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/cardmagic/solid-objects-ruby/badge)](https://scorecard.dev/viewer/?uri=github.com/cardmagic/solid-objects-ruby)
 
 **Open Source Durable Objects in your Rails app.**
 
