@@ -194,6 +194,8 @@ jobs:
     permissions:
       contents: write
       id-token: write
+    outputs:
+      hashes: ${{ steps.subjects.outputs.hashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -208,6 +210,9 @@ jobs:
           test "$GITHUB_REF_NAME" = "v$version"
       - name: Build gem
         run: gem build solid_objects.gemspec
+      - name: Record gem digest for provenance
+        id: subjects
+        run: echo "hashes=$(sha256sum solid_objects-*.gem | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Configure RubyGems credentials
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f
       - name: Push to RubyGems
@@ -217,3 +222,16 @@ jobs:
         with:
           files: solid_objects-*.gem
           generate_release_notes: true
+
+  # Generate SLSA provenance for the released gem and attach it to the GitHub
+  # release as solid_objects-X.Y.Z.gem.intoto.jsonl.
+  provenance:
+    needs: [release]
+    permissions:
+      actions: read # Needed to detect the workflow path.
+      id-token: write # Needed to sign the provenance.
+      contents: write # Needed to upload the provenance to the release.
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: "${{ needs.release.outputs.hashes }}"
+      upload-assets: true
