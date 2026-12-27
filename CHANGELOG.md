@@ -294,6 +294,22 @@
   runtime component must be configured", at boot. The default counts and the
   default `start` behavior do not change. See "Run a process with no roles" in
   `docs/operations.md`.
+- `SolidObjects.administration.pause` and `SolidObjects.administration.resume`
+  hold and release one actor instance from Ruby, the audited counterpart of
+  the dashboard's pause and resume buttons, for example
+  `SolidObjects.administration.pause(actor_type: "ShoppingCart",
+  actor_id: "42", authorization_context: current_admin)`. While an instance is
+  paused, activation stops claiming its messages, so async work and the
+  messages that due reminders stage stay in the mailbox until resume, and a
+  pass already in flight finishes its turn. Both calls go through the
+  deny-by-default `authorize_administration` policy with actions `pause` and
+  `resume` on the `instances` resource, a changed pause or resume writes one
+  `instance.pause` or `instance.resume` row to
+  `solid_objects_administration_events`, a no-op writes no event and reports
+  `changed: false`, and an unknown instance raises
+  `SolidObjects::UnknownInstance`. The actor ID is normalized to a string.
+  This matches the `runtime.administration.pause` and
+  `runtime.administration.resume` pair of solid-objects-js.
 - README: Good uses now lists three proven patterns (concurrency, restart
   recovery, fencing), each linked to a runnable proof. Documentation only.
 - Agent guide: step 9 of `docs/agents.md` now shows the
@@ -339,22 +355,6 @@
   `context.id`, the runtime process, crash recovery and fencing, verification,
   and limits, and links to the existing documentation. The skill and manifests
   are not included in the published gem. Documentation only.
-- `SolidObjects.administration.pause` and `SolidObjects.administration.resume`
-  hold and release one actor instance from Ruby, the audited counterpart of
-  the dashboard's pause and resume buttons, for example
-  `SolidObjects.administration.pause(actor_type: "ShoppingCart",
-  actor_id: "42", authorization_context: current_admin)`. While an instance is
-  paused, activation stops claiming its messages, so async work and the
-  messages that due reminders stage stay in the mailbox until resume, and a
-  pass already in flight finishes its turn. Both calls go through the
-  deny-by-default `authorize_administration` policy with actions `pause` and
-  `resume` on the `instances` resource, a changed pause or resume writes one
-  `instance.pause` or `instance.resume` row to
-  `solid_objects_administration_events`, a no-op writes no event and reports
-  `changed: false`, and an unknown instance raises
-  `SolidObjects::UnknownInstance`. Actor type and ID are normalized to
-  strings. This matches the `runtime.administration.pause` and
-  `runtime.administration.resume` pair of solid-objects-js.
 
 ## 1.2.2 - 2026-12-07
 

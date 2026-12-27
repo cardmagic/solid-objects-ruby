@@ -517,9 +517,9 @@ A pause or resume that changes the instance writes one `instance.pause` or
 identity from `administration_identity`, so who pressed what is recorded.
 Pausing an instance that is already paused, or resuming one that is not
 paused, changes nothing, writes no event, and reports `changed: false`. An
-unknown instance raises `SolidObjects::UnknownInstance`. Actor type and ID are
-normalized to strings the way references are, so
-`pause(actor_type: :worker, actor_id: 7)` addresses the same instance as
+unknown instance raises `SolidObjects::UnknownInstance`. The actor ID is
+normalized to a string the way references are, so
+`pause(actor_type: "worker", actor_id: 7)` addresses the same instance as
 `pause(actor_type: "worker", actor_id: "7")`.
 
 ## Graceful shutdown
