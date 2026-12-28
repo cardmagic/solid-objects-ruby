@@ -7,6 +7,15 @@ module SolidObjects
 
     attr_reader :actor_type, :actor_id
 
+    # Ruby and the standard library probe conversion and serialization names
+    # on any object through method_missing. Those names keep raising
+    # NoMethodError so implicit conversion and rescue paths keep working;
+    # every other undeclared name gets UnknownMessage guidance instead.
+    RUBY_PROBED_METHOD_NAMES = %i[
+      to_ary to_a to_hash to_h to_str to_int to_io to_proc coerce
+      each marshal_dump marshal_load _dump _load
+    ].freeze
+
     # @rbs (actor_type: String, actor_id: String) -> void
     def initialize(actor_type:, actor_id:)
       raise InvalidActor, "actor ID cannot be empty" if actor_id.empty?
@@ -109,7 +118,16 @@ module SolidObjects
         )
       end
 
-      super
+      return super if RUBY_PROBED_METHOD_NAMES.include?(name)
+
+      definition = actor_definition
+      raise UnknownMessage, OperationDispatcher.unknown_operation_message(
+        prefix: "unknown message",
+        name:,
+        actor_type:,
+        messages: definition.messages,
+        queries: definition.queries
+      )
     end
 
     # @rbs (Symbol, bool) -> bool

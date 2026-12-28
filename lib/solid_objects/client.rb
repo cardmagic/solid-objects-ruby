@@ -16,7 +16,16 @@ module SolidObjects
     def async(reference:, operation:, arguments:, available_at: nil, idempotency_key: nil, authorization_context: nil)
       actor_class = SolidObjects.registry.fetch(reference.actor_type)
       operation_symbol = operation.to_sym
-      raise UnknownMessage, "unknown operation #{operation.inspect}" unless actor_class.definition.messages.key?(operation_symbol)
+      definition = actor_class.definition
+      unless definition.messages.key?(operation_symbol)
+        raise UnknownMessage, OperationDispatcher.unknown_operation_message(
+          prefix: "unknown operation",
+          name: operation_symbol,
+          actor_type: reference.actor_type,
+          messages: definition.messages,
+          queries: definition.queries
+        )
+      end
 
       authorize!(
         hook: SolidObjects.configuration.authorize_message,
@@ -39,9 +48,18 @@ module SolidObjects
     def sync(reference:, operation:, arguments:, timeout:, idempotency_key: nil, authorization_context: nil)
       actor_class = SolidObjects.registry.fetch(reference.actor_type)
       operation_symbol = operation.to_sym
-      query = actor_class.definition.queries.key?(operation_symbol)
-      actor_message = actor_class.definition.messages.key?(operation_symbol)
-      raise UnknownMessage, "unknown operation #{operation.inspect}" unless query || actor_message
+      definition = actor_class.definition
+      query = definition.queries.key?(operation_symbol)
+      actor_message = definition.messages.key?(operation_symbol)
+      unless query || actor_message
+        raise UnknownMessage, OperationDispatcher.unknown_operation_message(
+          prefix: "unknown operation",
+          name: operation_symbol,
+          actor_type: reference.actor_type,
+          messages: definition.messages,
+          queries: definition.queries
+        )
+      end
 
       authorize!(
         hook: query ? SolidObjects.configuration.authorize_query : SolidObjects.configuration.authorize_message,
@@ -77,10 +95,17 @@ module SolidObjects
           actor_id: message.actor_id
         )
         actor_class = SolidObjects.registry.fetch(reference.actor_type)
-        query = actor_class.definition.queries.key?(message.operation.to_sym)
-        actor_message = actor_class.definition.messages.key?(message.operation.to_sym)
+        definition = actor_class.definition
+        query = definition.queries.key?(message.operation.to_sym)
+        actor_message = definition.messages.key?(message.operation.to_sym)
         unless query || actor_message
-          raise UnknownMessage, "unknown operation #{message.operation.inspect}"
+          raise UnknownMessage, OperationDispatcher.unknown_operation_message(
+            prefix: "unknown operation",
+            name: message.operation,
+            actor_type: reference.actor_type,
+            messages: definition.messages,
+            queries: definition.queries
+          )
         end
         authorize!(
           hook: query ? SolidObjects.configuration.authorize_query : SolidObjects.configuration.authorize_message,
