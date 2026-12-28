@@ -6,6 +6,14 @@ $LOAD_PATH.unshift File.expand_path("../lib", __dir__)
 require "solid_objects"
 require "solid_objects/cli"
 
+# Checking the installed version must not require a configured Rails
+# application, so answer the version flags here, before Thor would treat
+# them as command names.
+if ARGV == [ "--version" ] || ARGV == [ "-v" ]
+  puts SolidObjects::VERSION
+  exit 0
+end
+
 begin
   SolidObjects::CLI.start(ARGV)
 rescue SolidObjects::Unauthorized => error
