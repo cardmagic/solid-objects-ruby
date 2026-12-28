@@ -116,10 +116,10 @@ if __FILE__ == $PROGRAM_NAME
     delivery = { online: true, fail_once_amount: nil, delivered: [] }
 
     # Internal delivery enqueues through the mailbox's internal delivery
-    # mode, which skips message authorization, so the ***
-    # application authenticates the sender before ingest (its HTTP
-    # boundary is where an authorize_transmission policy applies). This
-    # block only routes envelopes the host has already accepted.
+    # mode, which skips message authorization, so the host application
+    # authenticates the sender before ingest (its HTTP boundary is where
+    # an authorize_transmission policy applies). This block only routes
+    # envelopes the host has already accepted.
     SolidObjects.register_transmit do |envelope|
       raise "delivery offline" unless delivery[:online]
 

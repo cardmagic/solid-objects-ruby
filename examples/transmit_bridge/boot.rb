@@ -27,7 +27,7 @@ module TransmitBridgeBoot
       reminder effect effect_recovery broadcast dead_letter
     ].each { |model| require File.join(ROOT, "app/models/solid_objects", model) }
 
-    # Demo-only authorization: these *** allow every message and
+    # Demo-only authorization: these callbacks allow every message and
     # query for this local demonstration. Replace them with actor-bound
     # policies before an application accepts actor IDs from a caller.
     SolidObjects.configuration.authorize_message = ->(**) { true }
