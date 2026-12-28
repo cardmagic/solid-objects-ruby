@@ -24,6 +24,12 @@
   an `AGENTS.md`, and leaves the file unchanged when the pointer is already
   present. The pointer tells coding agents to run `bundle show solid_objects`
   and read `docs/agents.md` inside the installed gem.
+- Add `examples/effect_recovery/demo.rb`, a runnable proof for effect
+  recovery coordination: an effect left processing by a SIGKILLed effect
+  worker is deferred by `request_effect_recovery` while the owner heartbeat
+  is fresh, retired through `on_recovery` and `on_status` once the heartbeat
+  is stale, and reported `already_retired` on a later check. Run it with
+  `bundle exec ruby examples/effect_recovery/demo.rb`.
 
 ## 1.3.0 - 2026-12-26
 
