@@ -30,6 +30,16 @@
   is fresh, retired through `on_recovery` and `on_status` once the heartbeat
   is stale, and reported `already_retired` on a later check. Run it with
   `bundle exec ruby examples/effect_recovery/demo.rb`.
+- Add `examples/transmit_bridge/demo.rb`, a runnable proof for the durable
+  bridge between a host application and an actor: a local operation commits
+  and stages a `solid-objects.transmit` effect instead of calling the
+  receiver inline, an offline backlog of transmit effects drains in
+  per-actor order once delivery returns, a replayed envelope is
+  deduplicated by the mailbox idempotency key while a changed replay raises
+  `SolidObjects::IdempotencyConflict`, a delivery that fails once holds back
+  the later envelope for the same actor, and an explicit emit target routes
+  a transmission to a different actor. Run it with
+  `bundle exec ruby examples/transmit_bridge/demo.rb`.
 
 ## 1.3.0 - 2026-12-26
 
