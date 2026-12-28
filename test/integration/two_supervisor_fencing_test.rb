@@ -113,8 +113,13 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
   def start_supervisor(directory, database, name, extra_environment: {})
     events_path = File.join(directory, "#{name}.events")
     log_path = File.join(directory, "#{name}.log")
+    release_path = File.join(directory, "#{name}.release")
     supervisor_environment = environment(database).merge(
-      { "SOLID_OBJECTS_FENCING_EVENTS" => events_path, "SOLID_OBJECTS_FENCING_PAUSE" => nil },
+      {
+        "SOLID_OBJECTS_FENCING_EVENTS" => events_path,
+        "SOLID_OBJECTS_FENCING_PAUSE" => nil,
+        "SOLID_OBJECTS_FENCING_RELEASE" => release_path
+      },
       extra_environment
     )
     pid = Process.spawn(
@@ -127,7 +132,7 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
       "--reminder-schedulers", "0",
       chdir: DUMMY_ROOT, out: [ log_path, "w" ], err: [ :child, :out ]
     )
-    { name:, pid:, events: events_path, log: log_path, status: nil, stopped: false }
+    { name:, pid:, events: events_path, log: log_path, release: release_path, status: nil, stopped: false }
   end
 
   def wait_until(failure, supervisors)
@@ -151,6 +156,12 @@ class TwoSupervisorFencingTest < ActiveSupport::TestCase
   end
 
   def resume(supervisor)
+    # The dummy supervisor's pause barrier holds every write transaction in the
+    # paused process until its release file exists, so the resumed turn can
+    # commit (and lose the fencing race) instead of blocking forever. Pair the
+    # release with every SIGCONT, including the one stop sends during cleanup.
+    # A supervisor that does not use the pause barrier has no release path.
+    File.write(supervisor[:release], "") if supervisor[:release]
     Process.kill("CONT", supervisor.fetch(:pid))
     supervisor[:stopped] = false
   end
