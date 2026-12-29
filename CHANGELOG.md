@@ -45,6 +45,23 @@
   actor, and the `solid_objects` CLI prints a missing Rails environment or an
   unregistered actor as one concise `solid_objects:` line instead of a
   backtrace.
+- Unknown-operation errors now list the operations and queries the actor
+  declares. A misspelled or undeclared operation on a reference, through
+  `async` or `sync`, or through `SolidObjects.client` raises
+  `SolidObjects::UnknownMessage` listing the actor's sorted operations and
+  queries, for example `unknown message :incremnt for guidance-counter;
+  available operations: increment, reset; available queries: count`. Sending
+  a name the actor declares as a query as an operation raises the same error
+  saying it is a query and pointing to reading it directly or through
+  `reference.sync`, for example `:count is a query; read it with
+  reference.count or reference.sync.count`. Ruby's conversion and
+  serialization probes (`to_ary`, `to_hash`, ...) still raise `NoMethodError`,
+  so implicit conversion and rescue paths are unchanged.
+- The `solid_objects` executable answers `solid_objects --version` and
+  `solid_objects -v` with the installed gem version and exit status 0, from
+  any directory and without a configured Rails application. The flags are
+  answered before command dispatch, so they no longer fall through to Thor's
+  `Could not find command` error.
 - Add `examples/effect_recovery/demo.rb`, a runnable proof for effect
   recovery coordination: an effect left processing by a SIGKILLed effect
   worker is deferred by `request_effect_recovery` while the owner heartbeat
