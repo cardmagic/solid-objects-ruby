@@ -29,7 +29,10 @@ class WebTest < WebTestCase
 
     get("/instances/#{instance.id}")
 
-    assert_equal [ [ "show", "instances", instance.id.to_s, "/solid_objects/instances/#{instance.id}" ] ], seen
+    # The instance page asks the policy twice: once for the show route and
+    # once for the destroy form it renders.
+    assert_equal [ [ "show", "instances", instance.id.to_s, "/solid_objects/instances/#{instance.id}" ],
+      [ "destroy", "instances", instance.id.to_s, "/solid_objects/instances/#{instance.id}" ] ], seen
   end
 
   test "renders the dashboard with runtime counts" do

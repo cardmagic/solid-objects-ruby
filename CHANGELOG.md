@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- The operator dashboard can destroy an instance from its instance page,
+  matching the destroy action of the solid-objects-js dashboard. The
+  `Destroy instance` panel posts to `POST /solid_objects/instances/:id/destroy`
+  only after a `Confirm destruction` checkbox is checked: an unchecked submit
+  re-renders the page with a `Confirm the destruction to destroy this
+  instance` error and status 422, and a confirmed post deletes the instance
+  row and everything stored against it — messages, reminders, effects,
+  broadcasts, and dead letters — then answers 303 to the instances list. The
+  route still runs the deny-by-default `authorize_administration` policy
+  (action `destroy` on the `instances` resource) and `SolidObjects.client`
+  still runs `authorize_destroy` with the request as the authorization
+  context, so a dashboard the policy denies destroy never shows the form and
+  a denied destroy answers 403 without touching the instance.
 - `SolidObjects.administration.pause` and `SolidObjects.administration.resume`
   hold and release one actor instance from Ruby, the audited counterpart of
   the dashboard's pause and resume buttons, for example
