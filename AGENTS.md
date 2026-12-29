@@ -177,3 +177,13 @@ changes the documentation. Confirm that its run succeeded.
 ## Security & Configuration
 
 Preserve deny-by-default authorization. Never treat actor IDs, stream names, or signed tokens as authorization, and never commit secrets or unsafe deserialization paths.
+
+## Verification
+
+Before opening or updating a pull request, run the checks in the [verify skill](.claude/skills/verify/SKILL.md) for the area you changed, and paste the exact commands and their observed result lines into the pull request description. Claiming tests pass without output is not verification.
+
+Contract, property, and constraint changes follow [ADR 0014: Contract-First Verification](docs/adr/0014-contract-first-verification.md).
+
+## Product, design, and security docs
+
+- [Security guide](docs/security.md)
