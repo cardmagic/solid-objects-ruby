@@ -55,6 +55,7 @@ The block receives the route's own action and resource:
 | Instance detail | `show` | `instances` | instance id |
 | Pause an instance | `pause` | `instances` | instance id |
 | Resume an instance | `resume` | `instances` | instance id |
+| Destroy an instance | `destroy` | `instances` | instance id |
 | Mailbox | `index` | `messages` | none |
 | Message detail | `show` | `messages` | message id |
 | Reminders | `index` | `reminders` | none |
@@ -144,7 +145,7 @@ retry returns to the filtered list.
 
 ## Actions
 
-The dashboard changes only two things.
+The dashboard changes only three things.
 
 **Retry a dead letter** goes through `SolidObjects.dead_letters.retry`, which
 enqueues the original operation under an idempotency key. Pressing it twice
@@ -173,6 +174,21 @@ claiming that identity. Two consequences matter:
   receiving a result, because nothing will execute its message.
 
 Resume clears the column and the mailbox drains in sequence order.
+
+**Destroy an instance** deletes the instance row and everything stored
+against it — messages, reminders, effects, broadcasts, and dead letters.
+This cannot be undone.
+
+The `Destroy instance` form appears only when the administration policy
+allows `destroy` on the `instances` resource for that instance. Its
+`Confirm destruction` checkbox is required: an unchecked submit destroys
+nothing and re-renders the instance page with
+`Confirm the destruction to destroy this instance` and a 422 status.
+
+A confirmed submit runs through `SolidObjects.client`, which still asks
+`authorize_destroy` with the request as the authorization context, then
+answers 303 to the instances list so a refresh cannot resubmit the destroy.
+A denied `authorize_destroy` answers 403 and keeps the instance.
 
 ## Extensions
 
