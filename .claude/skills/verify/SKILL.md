@@ -76,3 +76,5 @@ Paste into the pull request description:
 - Their observed result lines: runs, assertions, failures, errors, skips.
 - Screenshot links for UI changes.
 - Any check you could not run, with the reason.
+
+Contract, property, and constraint changes follow [ADR 0014: Contract-First Verification](../../../docs/adr/0014-contract-first-verification.md), which lists what counts as weakening a contract.
