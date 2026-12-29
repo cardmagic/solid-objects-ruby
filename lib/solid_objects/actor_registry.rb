@@ -31,7 +31,9 @@ module SolidObjects
     # @rbs (String | Symbol) -> Class
     def fetch(type)
       actor_type = normalize(type)
-      actors.fetch(actor_type) { raise UnknownActorType, "unknown actor type #{actor_type.inspect}" }
+      actors.fetch(actor_type) do
+        raise UnknownActorType, "unknown actor type #{actor_type.inspect}: in a Rails app put the actor class in app/actors/, or register it with SolidObjects.register_actor(#{actor_type.inspect}, actor_class)"
+      end
     end
 
     # @rbs (String | Symbol) -> bool

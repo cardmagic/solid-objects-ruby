@@ -80,7 +80,10 @@ module SolidObjects
         resource_id: [ reference.actor_type, reference.actor_id ].to_json,
         authorization_context:
       )
-      raise Unauthorized, "actor diagnostics are not authorized" unless allowed
+      unless allowed
+        raise Unauthorized, "actor diagnostics are not authorized: authorize_administration denied the call; " \
+          "authorization denies by default, so set configuration.authorize_administration in SolidObjects.configure"
+      end
     end
 
     # @rbs (Array[Time?], now: Time, limit: Integer) -> diagnostic_summary

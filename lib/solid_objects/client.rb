@@ -29,6 +29,7 @@ module SolidObjects
 
       authorize!(
         hook: SolidObjects.configuration.authorize_message,
+        callback: "authorize_message",
         reference:,
         operation:,
         arguments:,
@@ -63,6 +64,7 @@ module SolidObjects
 
       authorize!(
         hook: query ? SolidObjects.configuration.authorize_query : SolidObjects.configuration.authorize_message,
+        callback: query ? "authorize_query" : "authorize_message",
         reference:,
         operation:,
         arguments:,
@@ -109,6 +111,7 @@ module SolidObjects
         end
         authorize!(
           hook: query ? SolidObjects.configuration.authorize_query : SolidObjects.configuration.authorize_message,
+          callback: query ? "authorize_query" : "authorize_message",
           reference:,
           operation: message.operation,
           arguments: message.arguments,
@@ -178,6 +181,7 @@ module SolidObjects
       SolidObjects.registry.fetch(reference.actor_type)
       authorize!(
         hook: SolidObjects.configuration.authorize_query,
+        callback: "authorize_query",
         reference:,
         operation: "__snapshot__",
         arguments: {},
@@ -331,8 +335,8 @@ module SolidObjects
       raise ArgumentError, "timeout must be a non-negative finite number of seconds"
     end
 
-    # @rbs (hook: Proc, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
-    def authorize!(hook:, reference:, operation:, arguments:, authorization_context:)
+    # @rbs (hook: Proc, callback: String, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
+    def authorize!(hook:, callback:, reference:, operation:, arguments:, authorization_context:)
       authorized = hook.call(
         actor_type: reference.actor_type,
         actor_id: reference.actor_id,
@@ -342,7 +346,7 @@ module SolidObjects
       )
       return if authorized
 
-      raise Unauthorized, "actor invocation is not authorized"
+      raise Unauthorized, "actor invocation is not authorized: #{callback} denied the call; authorization denies by default, so set configuration.#{callback} in SolidObjects.configure"
     end
 
     # @rbs (Reference, authorization_context: untyped) -> void
@@ -354,7 +358,7 @@ module SolidObjects
       )
       return if authorized
 
-      raise Unauthorized, "actor destruction is not authorized"
+      raise Unauthorized, "actor destruction is not authorized: authorize_destroy denied the call; authorization denies by default, so set configuration.authorize_destroy in SolidObjects.configure"
     end
   end
 end
