@@ -184,6 +184,6 @@ Before opening or updating a pull request, run the checks in the [verify skill](
 
 Contract, property, and constraint changes follow [ADR 0014: Contract-First Verification](docs/adr/0014-contract-first-verification.md).
 
-## Product, design, and security docs
+## Security docs
 
 - [Security guide](docs/security.md)
