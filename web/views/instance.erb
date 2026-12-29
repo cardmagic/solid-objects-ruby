@@ -137,3 +137,34 @@
     </table>
   <% end %>
 </section>
+
+<%
+  # The destroy form asks the administration policy about action destroy on
+  # instances for this instance, the same question the route asks before it
+  # destroys: a dashboard allowed to show instances may still deny destroying
+  # one, and the form must not appear when it does.
+  destroy_allowed =
+    SolidObjects.configuration.authorize_administration.call(
+      action: "destroy",
+      resource: "instances",
+      resource_id: route_params(:id),
+      authorization_context: self
+    )
+%>
+<% if destroy_allowed %>
+<section class="panel">
+  <h2>Destroy instance</h2>
+  <p class="note">
+    Destroying an instance deletes its row and every message, reminder,
+    effect, broadcast, and dead letter stored against it. This cannot be
+    undone.
+  </p>
+  <% if @destroy_error %>
+    <p class="note-error"><%= h(@destroy_error) %></p>
+  <% end %>
+  <%= form_to("/instances/#{@instance.id}/destroy") %>
+    <label><input type="checkbox" name="confirm" value="destroy" required /> Confirm destruction</label>
+    <button type="submit" class="danger">Destroy instance</button>
+  </form>
+</section>
+<% end %>

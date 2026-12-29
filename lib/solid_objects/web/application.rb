@@ -96,6 +96,54 @@ module SolidObjects
         redirect("/instances/#{instance.id}")
       end
 
+      # POST /instances/:id/destroy — parity with the JS dashboard: the
+      # confirmation checkbox must be checked before the form posts, the
+      # route policy still authorizes action destroy on instances, and
+      # SolidObjects.client runs authorize_destroy with the request as the
+      # authorization context before the instance is destroyed.
+      post "/instances/:id/destroy", policy: { action: "destroy", resource: "instances" } do
+        @instance = find_instance
+        if request.POST["confirm"] == "destroy"
+          begin
+            SolidObjects.client.destroy(
+              SolidObjects::Reference.new(actor_type: @instance.actor_type, actor_id: @instance.actor_id),
+              authorization_context: self
+            )
+            # Answer 303 so the following list GET fetches without
+            # resubmitting the destroy, exactly like the JS dashboard.
+            throw :halt, [ 303, { "location" => path_to("/instances") }, [] ]
+          rescue Unauthorized
+            # The host's authorize_destroy hook refused: Application#call
+            # answers this with the same 403 the route policy gives.
+            raise
+          rescue SolidObjects::Error => error
+            @destroy_error = "#{error.class.name.split("::").last}: #{error.message}"
+          end
+        else
+          # The confirmation checkbox is the operator's proof they meant it.
+          # An unchecked or wrong-valued submit re-renders the page with the
+          # error instead of destroying, parity with the JS dashboard.
+          @destroy_error = "Confirm the destruction to destroy this instance"
+        end
+        # A refused destroy re-renders the detail page with the error instead
+        # of a bare 500, the way the retry route reports a refused retry.
+        @ready_messages = @instance.messages
+          .where(id: ReadyMessage.select(:message_id))
+          .order(sequence: :asc)
+          .limit(RECENT_LIMIT)
+        @claimed_messages = @instance.messages
+          .where(id: ClaimedMessage.select(:message_id))
+          .order(sequence: :asc)
+          .limit(RECENT_LIMIT)
+        @recent_messages = @instance.messages.order(sequence: :desc).limit(RECENT_LIMIT)
+        @reminders = Reminder.where(instance_id: @instance.id).order(next_run_at: :asc).limit(RECENT_LIMIT)
+        @effects = Effect.where(instance_id: @instance.id).order(id: :desc).limit(RECENT_LIMIT)
+        @broadcasts = Broadcast.where(instance_id: @instance.id).order(id: :desc).limit(RECENT_LIMIT)
+        @dead_letters = DeadLetter.where(instance_id: @instance.id).order(last_failed_at: :desc).limit(RECENT_LIMIT)
+        status(422)
+        erb(:instance)
+      end
+
       get "/mailbox", policy: { action: "index", resource: "messages" } do
         @membership = filter_value(MAILBOX_MEMBERSHIPS, default: "ready")
         @paginator = paginate(mailbox_messages(@membership))
