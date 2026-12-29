@@ -154,7 +154,7 @@ module SolidObjects
       path = options[:environment] ||
         File.expand_path("config/environment.rb", Dir.pwd)
       unless File.file?(path)
-        raise Error, "Rails environment not found at #{path}"
+        raise Error, "Rails environment not found at #{path}: run solid_objects from the Rails application root, or pass --environment (-e) with the path to config/environment.rb"
       end
 
       require path

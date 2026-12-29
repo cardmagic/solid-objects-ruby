@@ -24,6 +24,14 @@
   an `AGENTS.md`, and leaves the file unchanged when the pointer is already
   present. The pointer tells coding agents to run `bundle show solid_objects`
   and read `docs/agents.md` inside the installed gem.
+- First-run failures now say what to do next. An authorization denial names
+  the callback that denied the call and how to allow it, for example `actor
+  invocation is not authorized: authorize_message denied the call;
+  authorization denies by default, so set configuration.authorize_message in
+  SolidObjects.configure`. An unknown actor type explains how to register the
+  actor, and the `solid_objects` CLI prints a missing Rails environment or an
+  unregistered actor as one concise `solid_objects:` line instead of a
+  backtrace.
 - Add `examples/effect_recovery/demo.rb`, a runnable proof for effect
   recovery coordination: an effect left processing by a SIGKILLed effect
   worker is deferred by `request_effect_recovery` while the owner heartbeat

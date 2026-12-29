@@ -25,4 +25,19 @@ rescue SolidObjects::Unauthorized => error
     "initializer to allow this command. See the commented example in " \
     "config/initializers/solid_objects.rb."
   exit 1
+rescue SolidObjects::UnknownActorType => error
+  # An actor the host has not registered yet is the other first-run failure:
+  # the message already says how to make the actor available, so print that
+  # instead of crashing with a backtrace.
+  warn "solid_objects: #{error.message}"
+  exit 1
+rescue SolidObjects::Error => error
+  # A missing Rails environment completes the first-run set. Every other
+  # SolidObjects::Error keeps its backtrace.
+  if error.message.start_with?("Rails environment not found")
+    warn "solid_objects: #{error.message}"
+    exit 1
+  end
+
+  raise
 end

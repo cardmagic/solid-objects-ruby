@@ -61,8 +61,8 @@ module SolidObjects
     # @rbs (untyped) -> void
     def validate_timeout!: (untyped) -> void
 
-    # @rbs (hook: Proc, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
-    def authorize!: (hook: Proc, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
+    # @rbs (hook: Proc, callback: String, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
+    def authorize!: (hook: Proc, callback: String, reference: Reference, operation: Symbol | String, arguments: Hash[Symbol | String, untyped], authorization_context: untyped) -> void
 
     # @rbs (Reference, authorization_context: untyped) -> void
     def authorize_destroy!: (Reference, authorization_context: untyped) -> void
