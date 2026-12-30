@@ -64,19 +64,7 @@ module SolidObjects
 
       get "/instances/:id", policy: { action: "show", resource: "instances" } do
         @instance = find_instance
-        @ready_messages = @instance.messages
-          .where(id: ReadyMessage.select(:message_id))
-          .order(sequence: :asc)
-          .limit(RECENT_LIMIT)
-        @claimed_messages = @instance.messages
-          .where(id: ClaimedMessage.select(:message_id))
-          .order(sequence: :asc)
-          .limit(RECENT_LIMIT)
-        @recent_messages = @instance.messages.order(sequence: :desc).limit(RECENT_LIMIT)
-        @reminders = Reminder.where(instance_id: @instance.id).order(next_run_at: :asc).limit(RECENT_LIMIT)
-        @effects = Effect.where(instance_id: @instance.id).order(id: :desc).limit(RECENT_LIMIT)
-        @broadcasts = Broadcast.where(instance_id: @instance.id).order(id: :desc).limit(RECENT_LIMIT)
-        @dead_letters = DeadLetter.where(instance_id: @instance.id).order(last_failed_at: :desc).limit(RECENT_LIMIT)
+        load_instance_panels(@instance)
         erb(:instance)
       end
 
@@ -126,20 +114,10 @@ module SolidObjects
           @destroy_error = "Confirm the destruction to destroy this instance"
         end
         # A refused destroy re-renders the detail page with the error instead
-        # of a bare 500, the way the retry route reports a refused retry.
-        @ready_messages = @instance.messages
-          .where(id: ReadyMessage.select(:message_id))
-          .order(sequence: :asc)
-          .limit(RECENT_LIMIT)
-        @claimed_messages = @instance.messages
-          .where(id: ClaimedMessage.select(:message_id))
-          .order(sequence: :asc)
-          .limit(RECENT_LIMIT)
-        @recent_messages = @instance.messages.order(sequence: :desc).limit(RECENT_LIMIT)
-        @reminders = Reminder.where(instance_id: @instance.id).order(next_run_at: :asc).limit(RECENT_LIMIT)
-        @effects = Effect.where(instance_id: @instance.id).order(id: :desc).limit(RECENT_LIMIT)
-        @broadcasts = Broadcast.where(instance_id: @instance.id).order(id: :desc).limit(RECENT_LIMIT)
-        @dead_letters = DeadLetter.where(instance_id: @instance.id).order(last_failed_at: :desc).limit(RECENT_LIMIT)
+        # of a bare 500, the way the retry route reports a refused retry. The
+        # panels come from the loader the GET route uses, so the re-render
+        # cannot drift from the page it replaces.
+        load_instance_panels(@instance)
         status(422)
         erb(:instance)
       end

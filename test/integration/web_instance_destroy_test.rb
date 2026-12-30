@@ -67,6 +67,32 @@ class WebInstanceDestroyTest < WebTestCase
     refute_nil SolidObjects::Instance.find_by(id: @instance.id)
   end
 
+  test "re-renders the instance panels so the refused page matches the detail page" do
+    mark_ready(create_message(@instance, operation: "panel-operation"))
+    now = SolidObjects.database_adapter.database_now
+    SolidObjects::Reminder.create!(
+      instance: @instance,
+      actor_type: @instance.actor_type,
+      actor_id: @instance.actor_id,
+      name: "panel-reminder",
+      operation: "tick",
+      arguments: {},
+      next_run_at: now
+    )
+
+    detail = get("/instances/#{@instance.id}").body
+    response = post("/instances/#{@instance.id}/destroy")
+
+    assert_equal 422, response.status
+    # The refused re-render and the detail page show the same panels. A panel
+    # present on one render path and missing from the other is the drift the
+    # shared loader exists to prevent.
+    assert_includes response.body, "panel-operation"
+    assert_includes response.body, "panel-reminder"
+    assert_includes detail, "panel-operation"
+    assert_includes detail, "panel-reminder"
+  end
+
   test "rejects a post without the csrf token and keeps the instance" do
     response = post_without_csrf_token("/instances/#{@instance.id}/destroy", "confirm" => "destroy")
 
