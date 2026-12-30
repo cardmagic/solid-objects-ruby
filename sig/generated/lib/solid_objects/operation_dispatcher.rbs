@@ -29,7 +29,25 @@ module SolidObjects
 
     RESERVED_OPERATION_NAMES: untyped
 
+    # Builds the UnknownMessage guidance for an operation name the actor does
+    # not declare. The registry lookup can fail when an actor is unregistered
+    # between building a dispatcher and sending through it; that rare case
+    # keeps the bare message rather than masking the misspelling behind an
+    # UnknownActorType.
+    #
+    # @rbs (Symbol) -> String
+    def unknown_message_for: (Symbol) -> String
+
     # @rbs (Symbol | String) -> void
     def self.validate_operation_name!: (Symbol | String) -> void
+
+    # Builds the guidance every unknown-operation raise site shares, so one
+    # misspelled or undeclared name reads the same on a reference, through
+    # the async and sync dispatchers, and through SolidObjects.client. A
+    # name the actor declares as a query gets the read-it-directly hint;
+    # every other name gets the actor's sorted operations and queries.
+    #
+    # @rbs (prefix: String, name: Symbol | String, actor_type: String, messages: Hash[Symbol, ActorDefinition::Handler], queries: Hash[Symbol, ActorDefinition::Handler]) -> String
+    def self.unknown_operation_message: (prefix: String, name: Symbol | String, actor_type: String, messages: Hash[Symbol, ActorDefinition::Handler], queries: Hash[Symbol, ActorDefinition::Handler]) -> String
   end
 end
