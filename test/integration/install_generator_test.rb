@@ -157,6 +157,76 @@ class InstallGeneratorTest < ActiveSupport::TestCase
     end
   end
 
+  test "appends the pointer to an AGENTS.md with invalid UTF-8 bytes and preserves them" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "AGENTS.md")
+      broken = +"# My App\nbroken bytes: \xC3\x28 here\n"
+      broken.force_encoding(Encoding::BINARY)
+      File.binwrite(path, broken)
+
+      generator = SolidObjects::Generators::InstallGenerator.new
+      generator.destination_root = directory
+
+      capture_io { generator.add_agents_pointer }
+
+      agents = File.binread(path)
+      assert_includes agents, broken
+      assert_includes agents, "## Solid Objects"
+      assert_operator agents.index("## Solid Objects"), :>, agents.index("broken bytes")
+      assert_equal 1, agents.scan("## Solid Objects").length
+    end
+  end
+
+  test "adds the pointer once when an invalid-UTF-8 AGENTS.md is installed twice" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "AGENTS.md")
+      broken = +"# My App\nbroken bytes: \xC3\x28 here\n"
+      broken.force_encoding(Encoding::BINARY)
+      File.binwrite(path, broken)
+
+      generator = SolidObjects::Generators::InstallGenerator.new
+      generator.destination_root = directory
+
+      capture_io { generator.add_agents_pointer }
+      capture_io { generator.add_agents_pointer }
+
+      agents = File.binread(path)
+      assert_includes agents, broken
+      assert_equal 1, agents.scan("## Solid Objects").length
+    end
+  end
+
+  test "leaves an existing AGENTS.md unchanged in pretend mode" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "AGENTS.md")
+      original = "# My App\nSome existing guidance.\n"
+      File.write(path, original)
+
+      generator = SolidObjects::Generators::InstallGenerator.new([], { pretend: true })
+      generator.destination_root = directory
+
+      stdout, = capture_io { generator.add_agents_pointer }
+
+      assert_equal original.b, File.binread(path)
+      assert_includes stdout, "Would append the Solid Objects agent guide pointer"
+    end
+  end
+
+  test "leaves an existing AGENTS.md unchanged when the install generator is revoked" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "AGENTS.md")
+      original = "# My App\nSome existing guidance.\n"
+      File.write(path, original)
+
+      generator = SolidObjects::Generators::InstallGenerator.new([], {}, { behavior: :revoke })
+      generator.destination_root = directory
+
+      capture_io { generator.add_agents_pointer }
+
+      assert_equal original.b, File.binread(path)
+    end
+  end
+
   test "leaves an appended AGENTS.md unchanged when the generator runs again" do
     Dir.mktmpdir do |directory|
       path = File.join(directory, "AGENTS.md")
