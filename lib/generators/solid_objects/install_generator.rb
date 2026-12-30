@@ -35,11 +35,15 @@ module SolidObjects
           say "Created #{AGENTS_FILE} with the Solid Objects agent guide pointer."
           return
         end
-        existing = File.read(path)
+        # Read and append in binary mode: a host AGENTS.md may contain bytes
+        # that are not valid UTF-8, and Thor's text-mode append gsubs the host
+        # content, which raises ArgumentError on such bytes. Binary I/O lets
+        # arbitrary host content pass through untouched.
+        existing = File.binread(path)
         if existing.include?(AGENTS_POINTER_MARKER)
           say "#{AGENTS_FILE} already contains the Solid Objects agent guide pointer; nothing changed."
         else
-          append_file AGENTS_FILE, appended_agents_section(existing)
+          File.open(path, "ab") { |file| file.write(appended_agents_section(existing)) }
           say "Appended the Solid Objects agent guide pointer to #{AGENTS_FILE}."
         end
       end
