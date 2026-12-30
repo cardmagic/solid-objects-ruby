@@ -196,6 +196,37 @@ class InstallGeneratorTest < ActiveSupport::TestCase
     end
   end
 
+  test "leaves an existing AGENTS.md unchanged in pretend mode" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "AGENTS.md")
+      original = "# My App\nSome existing guidance.\n"
+      File.write(path, original)
+
+      generator = SolidObjects::Generators::InstallGenerator.new([], { pretend: true })
+      generator.destination_root = directory
+
+      stdout, = capture_io { generator.add_agents_pointer }
+
+      assert_equal original.b, File.binread(path)
+      assert_includes stdout, "Would append the Solid Objects agent guide pointer"
+    end
+  end
+
+  test "leaves an existing AGENTS.md unchanged when the install generator is revoked" do
+    Dir.mktmpdir do |directory|
+      path = File.join(directory, "AGENTS.md")
+      original = "# My App\nSome existing guidance.\n"
+      File.write(path, original)
+
+      generator = SolidObjects::Generators::InstallGenerator.new([], {}, { behavior: :revoke })
+      generator.destination_root = directory
+
+      capture_io { generator.add_agents_pointer }
+
+      assert_equal original.b, File.binread(path)
+    end
+  end
+
   test "leaves an appended AGENTS.md unchanged when the generator runs again" do
     Dir.mktmpdir do |directory|
       path = File.join(directory, "AGENTS.md")
