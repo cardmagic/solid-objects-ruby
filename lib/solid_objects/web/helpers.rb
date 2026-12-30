@@ -166,6 +166,27 @@ module SolidObjects
         instance
       end
 
+      # The seven relation panels the instance detail page renders, set as the
+      # ivars the template reads. The GET route and the refused-destroy
+      # re-render both call this, so a panel added here reaches every render
+      # of the page and the two paths cannot drift apart.
+      # @rbs (Instance) -> void
+      def load_instance_panels(instance)
+        @ready_messages = instance.messages
+          .where(id: ReadyMessage.select(:message_id))
+          .order(sequence: :asc)
+          .limit(Application::RECENT_LIMIT)
+        @claimed_messages = instance.messages
+          .where(id: ClaimedMessage.select(:message_id))
+          .order(sequence: :asc)
+          .limit(Application::RECENT_LIMIT)
+        @recent_messages = instance.messages.order(sequence: :desc).limit(Application::RECENT_LIMIT)
+        @reminders = Reminder.where(instance_id: instance.id).order(next_run_at: :asc).limit(Application::RECENT_LIMIT)
+        @effects = Effect.where(instance_id: instance.id).order(id: :desc).limit(Application::RECENT_LIMIT)
+        @broadcasts = Broadcast.where(instance_id: instance.id).order(id: :desc).limit(Application::RECENT_LIMIT)
+        @dead_letters = DeadLetter.where(instance_id: instance.id).order(last_failed_at: :desc).limit(Application::RECENT_LIMIT)
+      end
+
       # @rbs () -> untyped
       def filtered_instances
         relation = Instance.order(updated_at: :desc, id: :desc)

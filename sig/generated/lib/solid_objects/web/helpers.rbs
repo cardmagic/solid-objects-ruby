@@ -87,6 +87,13 @@ module SolidObjects
       # @rbs () -> Instance
       def find_instance: () -> Instance
 
+      # The seven relation panels the instance detail page renders, set as the
+      # ivars the template reads. The GET route and the refused-destroy
+      # re-render both call this, so a panel added here reaches every render
+      # of the page and the two paths cannot drift apart.
+      # @rbs (Instance) -> void
+      def load_instance_panels: (Instance) -> void
+
       # @rbs () -> untyped
       def filtered_instances: () -> untyped
 
