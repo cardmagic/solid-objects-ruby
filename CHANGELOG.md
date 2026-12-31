@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `solid_objects send` enqueues one operation on a registered actor from the
+  command line, the operator counterpart of `SolidObjects.client.async`:
+  `bundle exec solid_objects send ORDER_CART 42 approve --args '{"by":"ada"}'`
+  parses `--args` as a JSON object (default `{}`), resolves the actor type
+  through the application's registry, and enqueues through the normal client,
+  so the deny-by-default `authorize_message` policy still decides whether the
+  message is stored. The command prints the enqueued message id, actor type
+  and id, operation, and request id as JSON, accepts `--idempotency-key` and
+  `--environment`/`-e`, fails with a clear message without enqueueing when
+  `--args` is not a JSON object, and exits non-zero with the denial message
+  when authorization denies the call.
 - The operator dashboard can destroy an instance from its instance page,
   matching the destroy action of the solid-objects-js dashboard. The
   `Destroy instance` panel posts to `POST /solid_objects/instances/:id/destroy`
