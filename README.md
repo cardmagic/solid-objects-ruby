@@ -134,6 +134,20 @@ the generated initializer still denies every policy. Delete
 again. Production policies must bind actor IDs and operations to the
 authenticated user or tenant.
 
+### Install the Claude Code plugin
+
+This repository also ships a Claude Code plugin that bundles the
+[solid-objects agent skill](skills/solid-objects/SKILL.md), so Claude Code can
+follow the [guide for coding agents](docs/agents.md) while it works in your
+application. Inside Claude Code, install the plugin from this repository:
+
+```text
+/plugin install solid-objects --marketplace cardmagic/solid-objects-ruby
+```
+
+The first install adds this repository as a marketplace. The plugin adds the
+skill to Claude Code and changes no files in your application.
+
 ## An expiring ticket hold
 
 The demo generator wrote this ordinary Ruby class to
