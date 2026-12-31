@@ -34,6 +34,22 @@ class ReminderAdministrationTest < ActiveSupport::TestCase
     end
   end
 
+  # Counts wake-up signals so a test can prove the schedulers were or were
+  # not woken. The default adapter's signal is unobservable in tests, so a
+  # dropped signal guard would pass silently without this counter.
+  class CountingWakeUpAdapter
+    attr_reader :signals
+
+    def initialize
+      @signals = 0
+    end
+
+    def signal
+      @signals += 1
+      true
+    end
+  end
+
   setup do
     SolidObjects.configuration.authorize_administration = ->(**) { true }
   end
@@ -107,11 +123,21 @@ class ReminderAdministrationTest < ActiveSupport::TestCase
     # The actor declares the operation again, the way a deploy restores it.
     reminder.update!(operation: "tick")
 
-    record = SolidObjects.reminders.resume(reminder.id, authorization_context: "operator")
+    # next_run_at is stamped from the database clock, so bracket the resume
+    # with database clock reads. Comparing against the application clock
+    # would fail spuriously wherever the database clock runs ahead of it.
+    before_resume = SolidObjects.database_adapter.database_now
+    record = with_counting_wake_up do |wake_up|
+      resumed = SolidObjects.reminders.resume(reminder.id, authorization_context: "operator")
+      assert_equal 1, wake_up.signals, "resuming a paused reminder wakes the schedulers once"
+      resumed
+    end
+    after_resume = SolidObjects.database_adapter.database_now
 
     assert_equal "scheduled", record[:status]
     assert_nil record[:error_class]
-    assert_operator record[:next_run_at], :<=, Time.current
+    assert_operator record[:next_run_at], :>=, before_resume
+    assert_operator record[:next_run_at], :<=, after_resume
     assert_equal 1, SolidObjects::AdministrationEvent.where(action: "reminder.resume").count
 
     event = SolidObjects::AdministrationEvent.find_by!(action: "reminder.resume")
@@ -144,11 +170,14 @@ class ReminderAdministrationTest < ActiveSupport::TestCase
   test "resuming a scheduled reminder is a no-op" do
     reminder = schedule_reminder("one")
 
-    record = SolidObjects.reminders.resume(reminder.id, authorization_context: "operator")
+    with_counting_wake_up do |wake_up|
+      record = SolidObjects.reminders.resume(reminder.id, authorization_context: "operator")
 
-    assert_equal "scheduled", record[:status]
-    assert_equal reminder.next_run_at.to_i, record[:next_run_at].to_i
-    assert_equal 0, SolidObjects::AdministrationEvent.where(action: "reminder.resume").count
+      assert_equal "scheduled", record[:status]
+      assert_equal reminder.next_run_at.to_i, record[:next_run_at].to_i
+      assert_equal 0, SolidObjects::AdministrationEvent.where(action: "reminder.resume").count
+      assert_equal 0, wake_up.signals, "resuming a scheduled reminder must not wake the schedulers"
+    end
   end
 
   test "resuming a completed reminder raises ReminderNotPaused" do
@@ -209,5 +238,19 @@ class ReminderAdministrationTest < ActiveSupport::TestCase
     assert_equal "paused", reminder.status
     assert_equal "SolidObjects::UnknownMessage", reminder.error_class
     reminder
+  end
+
+  # Runs the block with a counting wake-up adapter installed so the block
+  # can prove whether the schedulers were signalled, then restores the
+  # previously configured adapter.
+  def with_counting_wake_up
+    counting = CountingWakeUpAdapter.new
+    previous = SolidObjects.configuration.wake_up_adapter
+    SolidObjects.configuration.wake_up_adapter = counting
+    SolidObjects.reset_wake_up!
+    yield counting
+  ensure
+    SolidObjects.configuration.wake_up_adapter = previous
+    SolidObjects.reset_wake_up!
   end
 end
