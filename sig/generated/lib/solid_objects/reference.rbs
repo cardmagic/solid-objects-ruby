@@ -10,6 +10,12 @@ module SolidObjects
 
     attr_reader actor_id: untyped
 
+    # Ruby and the standard library probe conversion and serialization names
+    # on any object through method_missing. Those names keep raising
+    # NoMethodError so implicit conversion and rescue paths keep working;
+    # every other undeclared name gets UnknownMessage guidance instead.
+    RUBY_PROBED_METHOD_NAMES: untyped
+
     # @rbs (actor_type: String, actor_id: String) -> void
     def initialize: (actor_type: String, actor_id: String) -> void
 
