@@ -78,6 +78,10 @@
   the later envelope for the same actor, and an explicit emit target routes
   a transmission to a different actor. Run it with
   `bundle exec ruby examples/transmit_bridge/demo.rb`.
+- The README shows how to install the Claude Code plugin from this repository
+  with `/plugin install solid-objects --marketplace cardmagic/solid-objects-ruby`.
+  The plugin bundles the solid-objects agent skill, and installing it changes
+  no files in your application.
 
 ## 1.3.0 - 2026-12-26
 
