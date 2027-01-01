@@ -5,6 +5,11 @@ require "database_test_helper"
 class EffectOutboxConstraintsTest < ActiveSupport::TestCase
   MIGRATION_FILE = "20261231000000_add_solid_objects_effect_checks.rb"
 
+  # CHECK violations raise ActiveRecord::CheckViolation on Rails 8.1 (every
+  # adapter) and the adapter-wrapped ActiveRecord::StatementInvalid on Rails
+  # 7.1 through 8.0. CheckViolation subclasses StatementInvalid, so the tests
+  # assert the class the whole supported range shares.
+
   class OutboxContractActor < SolidObjects::Actor
     actor_type "effect-outbox-contract"
 
@@ -31,10 +36,10 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
   test "rejects completing an effect without completed_at" do
     effect = create_effect(status: "pending")
 
-    assert_raises(ActiveRecord::CheckViolation) { effect.update!(status: "completed") }
+    assert_raises(ActiveRecord::StatementInvalid) { effect.update!(status: "completed") }
     assert_equal "pending", effect.reload.status
 
-    assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "completed") }
+    assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "completed") }
 
     effect.update!(status: "completed", completed_at: Time.current)
     assert_equal "completed", effect.reload.status
@@ -125,16 +130,16 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
       assert_equal "completed", effect.reload.status
 
       # The pre-existing constraints still bite after the rollback.
-      assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "invalid") }
-      assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "pending", attempt_count: -1) }
-      assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "pending", max_attempts: 0) }
+      assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "invalid") }
+      assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "pending", attempt_count: -1) }
+      assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "pending", max_attempts: 0) }
     ensure
       SolidObjects::Effect.where(status: "completed", completed_at: nil).delete_all
       apply(migration, SolidObjects::Record.connection, :up)
     end
 
     effect = create_effect(status: "pending")
-    assert_raises(ActiveRecord::CheckViolation) { effect.update!(status: "completed") }
+    assert_raises(ActiveRecord::StatementInvalid) { effect.update!(status: "completed") }
   end
 
   private
