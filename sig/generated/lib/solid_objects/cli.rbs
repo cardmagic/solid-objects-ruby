@@ -11,6 +11,9 @@ module SolidObjects
     # @rbs (String, String) -> void
     def inspect_actor: (String, String) -> void
 
+    # @rbs (String, String, String) -> void
+    def send_message: (String, String, String) -> void
+
     # @rbs () -> void
     def cleanup: () -> void
 
@@ -36,6 +39,9 @@ module SolidObjects
 
     # @rbs (Symbol, Integer) -> Integer
     def numeric_option: (Symbol, Integer) -> Integer
+
+    # @rbs () -> Hash[untyped, untyped]
+    def send_arguments: () -> Hash[untyped, untyped]
 
     # @rbs (Symbol, resource: String) -> void
     def authorize_administration!: (Symbol, resource: String) -> void

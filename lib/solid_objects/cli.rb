@@ -73,6 +73,33 @@ module SolidObjects
 
     map "inspect" => :inspect_actor
 
+    desc "send ACTOR_TYPE ACTOR_ID OPERATION", "Enqueue one actor operation with JSON arguments"
+    option :environment, type: :string, aliases: "-e"
+    option :args, type: :string, desc: "JSON object of operation arguments (default {})"
+    option :idempotency_key, type: :string
+
+    # @rbs (String, String, String) -> void
+    def send_message(actor_type, actor_id, operation)
+      boot_application
+      reference = SolidObjects.registry.fetch(actor_type).ref(actor_id)
+      message_reference = SolidObjects.client.async(
+        reference:,
+        operation:,
+        arguments: send_arguments,
+        idempotency_key: options[:idempotency_key],
+        authorization_context: { source: "cli" }
+      )
+      puts JSON.generate(
+        message_id: message_reference.id,
+        actor_type:,
+        actor_id:,
+        operation:,
+        request_id: message_reference.request_id
+      )
+    end
+
+    map "send" => :send_message
+
     desc "cleanup", "Release coordination records owned by dead processes"
     option :environment, type: :string, aliases: "-e"
 
@@ -165,6 +192,24 @@ module SolidObjects
     def numeric_option(name, default)
       value = options[name]
       value ? Integer(value) : default
+    end
+
+    # @rbs () -> Hash[untyped, untyped]
+    def send_arguments
+      raw = options[:args]
+      return {} if raw.nil?
+
+      begin
+        parsed = JSON.parse(raw)
+      rescue JSON::ParserError
+        raise ArgumentError, "--args must be valid JSON, got #{raw.inspect}"
+      end
+
+      unless parsed.is_a?(Hash)
+        raise ArgumentError, "--args must be a JSON object, got #{raw.inspect}"
+      end
+
+      parsed
     end
 
     # @rbs (Symbol, resource: String) -> void
