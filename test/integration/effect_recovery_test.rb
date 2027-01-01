@@ -168,7 +168,7 @@ class EffectRecoveryTest < ActiveSupport::TestCase
       SolidObjects::Message.where(operation: "checked").order(:sequence).last.arguments
     end
 
-    effect.update!(status: "completed", result: nil)
+    effect.update!(status: "completed", completed_at: Time.current, result: nil)
     payload = check.call
     assert_equal "completed", payload.fetch("outcome")
     assert_nil payload.fetch("result")

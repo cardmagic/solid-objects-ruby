@@ -1,0 +1,199 @@
+# frozen_string_literal: true
+
+require "database_test_helper"
+
+class EffectOutboxConstraintsTest < ActiveSupport::TestCase
+  MIGRATION_FILE = "20261231000000_add_solid_objects_effect_checks.rb"
+
+  class OutboxContractActor < SolidObjects::Actor
+    actor_type "effect-outbox-contract"
+
+    def start_contract_delivery
+      emit :contract_delivery, payload: "contract"
+    end
+
+    # Sinks for the recovery contract check: the test asserts the retired
+    # effect state, and these messages are never delivered.
+    def contract_retired(effect_id:, arguments:)
+      nil
+    end
+
+    def contract_checked(effect_id:, arguments:)
+      nil
+    end
+  end
+
+  setup do
+    SolidObjects.register_actor("effect-outbox-contract", OutboxContractActor)
+    SolidObjects.configuration.retry_delay = ->(_attempt) { 0 }
+  end
+
+  test "rejects completing an effect without completed_at" do
+    effect = create_effect(status: "pending")
+
+    assert_raises(ActiveRecord::CheckViolation) { effect.update!(status: "completed") }
+    assert_equal "pending", effect.reload.status
+
+    assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "completed") }
+
+    effect.update!(status: "completed", completed_at: Time.current)
+    assert_equal "completed", effect.reload.status
+    assert_not_nil effect.completed_at
+  end
+
+  test "accepts pending, processing, dead, and completed effects with valid data" do
+    process = create_process
+    pending = create_effect(status: "pending")
+    ownerless = create_effect(status: "processing", claimed_at: Time.current)
+    claimed = create_effect(status: "processing", claimed_by: process.id, claimed_at: Time.current)
+    dead = create_effect(status: "dead")
+    completed = create_effect(status: "completed", completed_at: Time.current)
+
+    assert_equal "pending", pending.reload.status
+    # fk_so_effects_process nullifies claimed_by when its process is deleted,
+    # so a processing effect with no owner is a legal state the schema must
+    # keep accepting.
+    assert_equal "processing", ownerless.reload.status
+    assert_nil ownerless.claimed_by
+    assert_equal "processing", claimed.reload.status
+    assert_equal "dead", dead.reload.status
+    assert_equal "completed", completed.reload.status
+    assert_not_nil completed.completed_at
+  end
+
+  test "normal effect delivery still completes the effect" do
+    SolidObjects.register_effect(:contract_delivery) { { "delivered" => true } }
+    worker = SolidObjects::Worker.new
+    effect_executor = SolidObjects::EffectExecutor.new
+
+    OutboxContractActor.ref("contract-delivery").async.start_contract_delivery
+    worker.run_until_idle
+    assert effect_executor.run_once
+
+    effect = SolidObjects::Effect.find_by!(name: "contract_delivery")
+    assert_equal "completed", effect.status
+    assert_not_nil effect.completed_at
+  ensure
+    effect_executor&.stop
+    worker&.stop
+  end
+
+  test "recovery retirement still completes the effect" do
+    instance = create_instance
+    message = create_message(instance)
+    effect = create_effect(message:, status: "processing", claimed_at: Time.current)
+    SolidObjects::EffectRecovery.create!(
+      effect_id: effect.effect_id,
+      instance:,
+      recovery_operation: "contract_retired",
+      status_operation: "contract_checked"
+    )
+
+    coordinator = SolidObjects::EffectRecoveryCoordinator.new
+    SolidObjects.database_adapter.transaction do
+      locked = SolidObjects::Instance.lock.find(effect.instance_id)
+      coordinator.check(
+        instance: locked,
+        intents: [ SolidObjects::Actor::EffectRecoveryIntent.new(effect_id: effect.effect_id, request_id: "contract-check-1") ]
+      )
+    end
+
+    effect.reload
+    assert_equal "completed", effect.status
+    assert_not_nil effect.completed_at
+    assert_not_nil SolidObjects::EffectRecovery.find(effect.effect_id).retired_at
+  end
+
+  test "deleting a process nullifies claimed_by on its processing effect" do
+    process = create_process
+    effect = create_effect(status: "processing", claimed_by: process.id, claimed_at: Time.current)
+
+    process.delete
+
+    effect.reload
+    assert_nil effect.claimed_by
+    assert_equal "processing", effect.status
+  end
+
+  test "rollback removes only the new constraint and reapplying restores it" do
+    migration = migrations.fetch(migration_index)
+    apply(migration, SolidObjects::Record.connection, :down)
+
+    begin
+      effect = create_effect(status: "pending")
+      effect.update!(status: "completed")
+      assert_equal "completed", effect.reload.status
+
+      # The pre-existing constraints still bite after the rollback.
+      assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "invalid") }
+      assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "pending", attempt_count: -1) }
+      assert_raises(ActiveRecord::CheckViolation) { create_effect(status: "pending", max_attempts: 0) }
+    ensure
+      SolidObjects::Effect.where(status: "completed", completed_at: nil).delete_all
+      apply(migration, SolidObjects::Record.connection, :up)
+    end
+
+    effect = create_effect(status: "pending")
+    assert_raises(ActiveRecord::CheckViolation) { effect.update!(status: "completed") }
+  end
+
+  private
+
+  def migrations
+    @migrations ||= SolidObjects::SchemaBootstrap.migrations
+  end
+
+  def migration_index
+    index = migrations.index do |migration|
+      migration.instance_method(:up).source_location.first.end_with?(MIGRATION_FILE)
+    end
+    assert index, "#{MIGRATION_FILE} is not in db/migrate"
+    index
+  end
+
+  def apply(migration_class, target, direction)
+    migration = migration_class.new
+    migration.define_singleton_method(:connection) { target }
+    migration.migrate(direction)
+  end
+
+  def create_process
+    SolidObjects::ProcessRegistry.new.register(kind: "effect")
+  end
+
+  def create_instance
+    SolidObjects::Instance.create!(actor_type: "effect-outbox-contract", actor_id: SecureRandom.uuid)
+  end
+
+  # The Mailbox owns the per-instance next_message_sequence counter, so test
+  # messages go through it instead of a direct create the counter never sees.
+  def create_message(instance)
+    SolidObjects.database_adapter.transaction do
+      SolidObjects::Mailbox.new.enqueue_in_transaction(
+        reference: SolidObjects::Reference.new(actor_type: instance.actor_type, actor_id: instance.actor_id),
+        operation: "start_contract_delivery",
+        arguments: {},
+        delivery_mode: "async",
+        idempotency_key: SecureRandom.uuid
+      )
+    end
+  end
+
+  def create_effect(status:, completed_at: nil, claimed_by: nil, claimed_at: nil, attempt_count: 0, max_attempts: 3, message: nil)
+    message ||= create_message(create_instance)
+    SolidObjects::Effect.create!(
+      message:,
+      instance: message.instance,
+      effect_id: SecureRandom.uuid,
+      name: "contract_effect",
+      arguments: {},
+      status:,
+      max_attempts:,
+      available_at: Time.current,
+      completed_at:,
+      claimed_by:,
+      claimed_at:,
+      attempt_count:
+    )
+  end
+end

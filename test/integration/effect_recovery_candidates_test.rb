@@ -26,7 +26,7 @@ class EffectRecoveryCandidatesTest < ActiveSupport::TestCase
     create_effect("00000000-0000-4000-8000-000000000004", status: "processing", retired_at: now)
     create_effect("00000000-0000-4000-8000-000000000005", status: "processing", recovery_operation: nil)
     create_effect("00000000-0000-4000-8000-000000000006", status: "pending")
-    create_effect("00000000-0000-4000-8000-000000000007", status: "completed")
+    create_effect("00000000-0000-4000-8000-000000000007", status: "completed", completed_at: Time.current)
 
     assert_equal [ abandoned, unowned ], recovery_candidates.map(&:effect_id)
   end
@@ -72,7 +72,7 @@ class EffectRecoveryCandidatesTest < ActiveSupport::TestCase
     SolidObjects::EffectRecoveryCoordinator.new.send(:recovery_candidates)
   end
 
-  def create_effect(effect_id, status:, owner: nil, recovery_operation: "recover", recovery_timeout: nil, retired_at: nil)
+  def create_effect(effect_id, status:, owner: nil, completed_at: nil, recovery_operation: "recover", recovery_timeout: nil, retired_at: nil)
     SolidObjects::Effect.create!(
       message: @message,
       instance: @message.instance,
@@ -80,6 +80,7 @@ class EffectRecoveryCandidatesTest < ActiveSupport::TestCase
       name: "work",
       arguments: {},
       status:,
+      completed_at:,
       max_attempts: 3,
       available_at: Time.current,
       claimed_by: owner&.id,
