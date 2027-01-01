@@ -142,6 +142,27 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::StatementInvalid) { effect.update!(status: "completed") }
   end
 
+  test "guard reports violating rows and refuses to apply" do
+    migration = migrations.fetch(migration_index)
+    apply(migration, SolidObjects::Record.connection, :down)
+
+    begin
+      first = create_effect(status: "completed")
+      second = create_effect(status: "completed")
+
+      error = assert_raises(RuntimeError) { apply(migration, SolidObjects::Record.connection, :up) }
+      assert_match(/Cannot add chk_so_effects_completed_at: 2 row\(s\)/, error.message)
+
+      first.update!(completed_at: Time.current)
+      second.update!(completed_at: Time.current)
+    ensure
+      SolidObjects::Effect.where(status: "completed", completed_at: nil).delete_all
+      apply(migration, SolidObjects::Record.connection, :up)
+    end
+
+    assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "completed") }
+  end
+
   private
 
   def migrations
