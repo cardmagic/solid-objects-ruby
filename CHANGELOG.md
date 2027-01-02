@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- Completed effects now require a completion timestamp: the new
+  `add_solid_objects_effect_checks` migration adds the
+  `chk_so_effects_completed_at` check constraint to `solid_objects_effects`
+  (`status <> 'completed' OR completed_at IS NOT NULL`), so the database
+  rejects a completed effect that has no `completed_at`. Install it with
+  `bin/rails solid_objects:install:migrations` and run your usual `db:migrate`
+  on existing databases; the migration refuses to apply while completed rows
+  lack `completed_at` and reports how many, so those rows can be repaired
+  first. MySQL 8.0.16 or newer is required, because MySQL 8.0.0 through 8.0.15
+  parse CHECK constraints without enforcing them; the migration refuses those
+  servers. Aurora MySQL 3 reports `8.0.mysql_aurora.<release>` and is accepted.
+  Effect delivery and recovery retirement
+  always set `completed_at`, so only hand-written or corrupted rows can
+  violate the constraint. Rolling the migration back removes only this
+  constraint.
+
 - `solid_objects send` enqueues one operation on a registered actor from the
   command line, the operator counterpart of `SolidObjects.client.async`:
   `bundle exec solid_objects send ORDER_CART 42 approve --args '{"by":"ada"}'`

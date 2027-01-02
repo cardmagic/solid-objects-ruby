@@ -14,7 +14,7 @@ bundle install
 ```
 
 The full database matrix needs SQLite 3.35 or newer, PostgreSQL 14 or newer,
-and MySQL 8.0 or newer on InnoDB. Use disposable databases. Do not include
+and MySQL 8.0.16 or newer on InnoDB. Use disposable databases. Do not include
 credentials, production data, customer identifiers, or other personal
 information in fixtures or reports.
 

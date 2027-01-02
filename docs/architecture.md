@@ -41,7 +41,7 @@ The host application owns:
 
 ## Database coordination adapters
 
-Solid Objects supports PostgreSQL 14+, MySQL 8.0+ with InnoDB, and SQLite 3.35+.
+Solid Objects supports PostgreSQL 14+, MySQL 8.0.16+ with InnoDB, and SQLite 3.35+. MySQL 8.0.0 through 8.0.15 parse CHECK constraints without enforcing them. Aurora MySQL 3 reports a MySQL 8.0-compatible version and enforces those constraints.
 MySQL is reached through either the `mysql2` or `trilogy` client. Adapter names
 are client names rather than protocol names, so every decision that depends on
 the database resolves through `DatabaseAdapter.family` rather than matching an

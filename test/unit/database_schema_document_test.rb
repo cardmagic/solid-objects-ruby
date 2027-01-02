@@ -20,6 +20,10 @@ class DatabaseSchemaDocumentTest < ActiveSupport::TestCase
       "SQLite"
     end
 
+    def select_value(_sql)
+      0
+    end
+
     def create_table(name, **)
       tables << name.to_s
     end

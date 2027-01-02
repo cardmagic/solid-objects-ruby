@@ -19,7 +19,7 @@ The databases expose different coordination features:
 Solid Objects supports:
 
 - PostgreSQL 14 or newer
-- MySQL 8.0 or newer using InnoDB
+- MySQL 8.0.16 or newer using InnoDB
 - SQLite 3.35 or newer
 
 A database adapter capability object owns:
