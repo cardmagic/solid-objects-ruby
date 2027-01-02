@@ -14,7 +14,7 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
   class OutboxContractActor < SolidObjects::Actor
     actor_type "effect-outbox-contract"
 
-    # @rbs () -> untyped
+    # @rbs () -> SolidObjects::effect_handle
     def start_contract_delivery
       emit :contract_delivery, payload: "contract"
     end
