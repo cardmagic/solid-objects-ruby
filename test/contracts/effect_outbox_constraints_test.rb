@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "database_test_helper"
 
@@ -13,16 +14,19 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
   class OutboxContractActor < SolidObjects::Actor
     actor_type "effect-outbox-contract"
 
+    # @rbs () -> untyped
     def start_contract_delivery
       emit :contract_delivery, payload: "contract"
     end
 
     # Sinks for the recovery contract check: the test asserts the retired
     # effect state, and these messages are never delivered.
+    # @rbs (effect_id: String, ?arguments: untyped) -> nil
     def contract_retired(effect_id:, arguments:)
       nil
     end
 
+    # @rbs (effect_id: String, ?arguments: untyped) -> nil
     def contract_checked(effect_id:, arguments:)
       nil
     end
@@ -129,7 +133,6 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
       effect.update!(status: "completed")
       assert_equal "completed", effect.reload.status
 
-      # The pre-existing constraints still bite after the rollback.
       assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "invalid") }
       assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "pending", attempt_count: -1) }
       assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "pending", max_attempts: 0) }
@@ -152,23 +155,42 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
 
       error = assert_raises(RuntimeError) { apply(migration, SolidObjects::Record.connection, :up) }
       assert_match(/Cannot add chk_so_effects_completed_at: 2 row\(s\)/, error.message)
+      assert_equal "completed", first.reload.status
+      assert_nil first.completed_at
+      assert_equal "completed", second.reload.status
+      assert_nil second.completed_at
 
       first.update!(completed_at: Time.current)
       second.update!(completed_at: Time.current)
+      apply(migration, SolidObjects::Record.connection, :up)
     ensure
       SolidObjects::Effect.where(status: "completed", completed_at: nil).delete_all
-      apply(migration, SolidObjects::Record.connection, :up)
+      unless completed_at_check_present?
+        apply(migration, SolidObjects::Record.connection, :up)
+      end
     end
 
     assert_raises(ActiveRecord::StatementInvalid) { create_effect(status: "completed") }
   end
 
+  test "refuses MySQL servers that parse CHECK constraints without enforcing them" do
+    migration = migrations.fetch(migration_index)
+    connection = mysql_connection_stub(version: "8.0.15")
+
+    error = assert_raises(RuntimeError) { apply(migration, connection, :up) }
+    assert_match(/MySQL 8\.0\.15/, error.message)
+    assert_match(/8\.0\.16/, error.message)
+    refute connection.constraint_added
+  end
+
   private
 
+  # @rbs () -> Array[singleton(ActiveRecord::Migration)]
   def migrations
     @migrations ||= SolidObjects::SchemaBootstrap.migrations
   end
 
+  # @rbs () -> Integer
   def migration_index
     index = migrations.index do |migration|
       migration.instance_method(:up).source_location.first.end_with?(MIGRATION_FILE)
@@ -177,22 +199,49 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
     index
   end
 
+  # @rbs (singleton(ActiveRecord::Migration), untyped, Symbol) -> void
   def apply(migration_class, target, direction)
     migration = migration_class.new
     migration.define_singleton_method(:connection) { target }
     migration.migrate(direction)
   end
 
+  # @rbs () -> bool
+  def completed_at_check_present?
+    SolidObjects::Record.connection.check_constraints(SolidObjects.table_name(:effects)).any? do |constraint|
+      constraint.name == "chk_so_effects_completed_at"
+    end
+  end
+
+  # @rbs (version: String) -> untyped
+  def mysql_connection_stub(version:)
+    Class.new do
+      attr_reader :constraint_added
+
+      define_method(:adapter_name) { "Mysql2" }
+      define_method(:select_value) do |sql|
+        return version if sql.match?(/VERSION/i)
+
+        0
+      end
+      define_method(:add_check_constraint) { |*| @constraint_added = true }
+      define_method(:remove_check_constraint) { |*| nil }
+    end.new
+  end
+
+  # @rbs () -> SolidObjects::Process
   def create_process
     SolidObjects::ProcessRegistry.new.register(kind: "effect")
   end
 
+  # @rbs () -> SolidObjects::Instance
   def create_instance
     SolidObjects::Instance.create!(actor_type: "effect-outbox-contract", actor_id: SecureRandom.uuid)
   end
 
   # The Mailbox owns the per-instance next_message_sequence counter, so test
   # messages go through it instead of a direct create the counter never sees.
+  # @rbs (SolidObjects::Instance) -> SolidObjects::Message
   def create_message(instance)
     SolidObjects.database_adapter.transaction do
       SolidObjects::Mailbox.new.enqueue_in_transaction(
@@ -205,6 +254,7 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
     end
   end
 
+  # @rbs (status: String, ?completed_at: Time?, ?claimed_by: String?, ?claimed_at: Time?, ?attempt_count: Integer, ?max_attempts: Integer, ?message: SolidObjects::Message?) -> SolidObjects::Effect
   def create_effect(status:, completed_at: nil, claimed_by: nil, claimed_at: nil, attempt_count: 0, max_attempts: 3, message: nil)
     message ||= create_message(create_instance)
     SolidObjects::Effect.create!(
