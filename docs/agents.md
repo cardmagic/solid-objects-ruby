@@ -36,8 +36,10 @@ Solid Cable. It is not affiliated with Cloudflare.
 - Ruby 3.3 or newer.
 - Rails 7.1 or newer. The gem is a Rails engine. It does not run without
   Rails.
-- SQLite 3.35 or newer, PostgreSQL 14 or newer, or MySQL 8.0 or newer with
-  InnoDB.
+- SQLite 3.35 or newer, PostgreSQL 14 or newer, or MySQL 8.0.16 or newer with
+  InnoDB. MySQL 8.0.0 through 8.0.15 parse CHECK constraints without enforcing
+  them. Aurora MySQL 3 reports a MySQL 8.0-compatible version and enforces
+  those constraints.
 - No Redis and no separate actor service.
 
 To select the database for processes on one host or on more than one host,

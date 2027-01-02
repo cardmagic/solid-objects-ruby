@@ -159,8 +159,10 @@ matrix.
 
 - Ruby 3.3 or newer and Rails 7.1 or newer. CI runs Ruby 3.3, 3.4, and 4.0
   against Rails 7.1, 7.2, 8.0, and 8.1.
-- SQLite 3.35 or newer, PostgreSQL 14 or newer, or MySQL 8.0 or newer with
-  InnoDB. MySQL works through `mysql2` or `trilogy`.
+- SQLite 3.35 or newer, PostgreSQL 14 or newer, or MySQL 8.0.16 or newer with
+  InnoDB. MySQL 8.0.0 through 8.0.15 parse CHECK constraints without enforcing
+  them. Aurora MySQL 3 reports a MySQL 8.0-compatible version and enforces
+  those constraints. MySQL works through `mysql2` or `trilogy`.
 - SQLite is correct for the same contract, but it is best for development and
   modest single-host workloads.
 - Version 1.0: the public API follows [semantic versioning](versioning.md),

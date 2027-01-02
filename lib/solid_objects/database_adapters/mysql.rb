@@ -45,7 +45,7 @@ module SolidObjects
 
       # @rbs () -> Gem::Version?
       def minimum_server_version
-        Gem::Version.new("8.0")
+        Gem::Version.new("8.0.16")
       end
 
       # @rbs () -> String

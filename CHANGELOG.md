@@ -10,9 +10,10 @@
   `bin/rails solid_objects:install:migrations` and run your usual `db:migrate`
   on existing databases; the migration refuses to apply while completed rows
   lack `completed_at` and reports how many, so those rows can be repaired
-  first. MySQL 8.0.16 or newer is required for this constraint, because MySQL
-  8.0.0 through 8.0.15 parse CHECK constraints without enforcing them; the
-  migration refuses those servers. Effect delivery and recovery retirement
+  first. MySQL 8.0.16 or newer is required, because MySQL 8.0.0 through 8.0.15
+  parse CHECK constraints without enforcing them; the migration refuses those
+  servers. Aurora MySQL 3 reports `8.0.mysql_aurora.<release>` and is accepted.
+  Effect delivery and recovery retirement
   always set `completed_at`, so only hand-written or corrupted rows can
   violate the constraint. Rolling the migration back removes only this
   constraint.
