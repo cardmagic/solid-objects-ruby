@@ -13,8 +13,9 @@
 #
 # MySQL 8.0.0 through 8.0.15 parse CHECK constraints and then ignore them, so
 # this migration refuses those servers. Enforcement starts at MySQL 8.0.16.
-# Aurora MySQL 3 reports VERSION() as 8.0.mysql_aurora.<aurora-release> and
-# enforces CHECK constraints, so that leading 8.0 is accepted.
+# Aurora MySQL 3 is MySQL 8.0-compatible and enforces CHECK constraints.
+# SQL VERSION() may return the community version, such as 8.0.32, or an
+# Aurora engine string such as 8.0.mysql_aurora.3.05.2.
 class AddSolidObjectsEffectChecks < ActiveRecord::Migration[7.1]
   COMPLETED_AT_CHECK = "status <> 'completed' OR completed_at IS NOT NULL"
   COMPLETED_AT_CHECK_NAME = "chk_so_effects_completed_at"
@@ -25,10 +26,6 @@ class AddSolidObjectsEffectChecks < ActiveRecord::Migration[7.1]
   def up
     refuse_mysql_without_check_enforcement
 
-    # Count violating rows first so the failure names a count and asks the
-    # operator to repair them. The count needs a connection that answers
-    # queries; non-queryable connection stubs (the schema-documentation
-    # recorder) skip the guard and still add the constraint.
     violations = completed_without_timestamp_count
     if violations.positive?
       raise "Cannot add #{COMPLETED_AT_CHECK_NAME}: #{violations} row(s) in #{table(:effects)} " \
@@ -54,8 +51,6 @@ class AddSolidObjectsEffectChecks < ActiveRecord::Migration[7.1]
 
   # @rbs () -> Integer
   def completed_without_timestamp_count
-    return 0 unless connection.respond_to?(:select_value)
-
     connection.select_value(
       "SELECT COUNT(*) FROM #{table(:effects)} WHERE status = 'completed' AND completed_at IS NULL"
     ).to_i
@@ -64,28 +59,29 @@ class AddSolidObjectsEffectChecks < ActiveRecord::Migration[7.1]
   # @rbs () -> void
   def refuse_mysql_without_check_enforcement
     return unless mysql_connection?
-    return if mysql_enforces_check_constraints?
 
-    raise "Cannot add #{COMPLETED_AT_CHECK_NAME}: MySQL #{mysql_version_string} parses CHECK constraints " \
+    version = mysql_version_string
+    return if mysql_enforces_check_constraints?(version)
+
+    raise "Cannot add #{COMPLETED_AT_CHECK_NAME}: MySQL #{version} parses CHECK constraints " \
           "but does not enforce them. Upgrade to MySQL 8.0.16 or newer, then run the migration again."
   end
 
   # @rbs () -> bool
   def mysql_connection?
-    connection.respond_to?(:adapter_name) && connection.adapter_name.to_s.match?(/mysql|trilogy/i)
+    SolidObjects::DatabaseAdapter.family(connection) == :mysql
   end
 
-  # @rbs () -> bool
-  def mysql_enforces_check_constraints?
-    raw = mysql_version_string
+  # @rbs (String) -> bool
+  def mysql_enforces_check_constraints?(raw)
     return aurora_enforces_check_constraints?(raw) if raw.match?(/aurora/i)
 
     parse_mysql_version(raw) >= MYSQL_CHECK_ENFORCEMENT_VERSION
   end
 
-  # Aurora MySQL 3 is MySQL 8.0 compatible and enforces CHECK constraints.
-  # Its VERSION() string appends the Aurora release after mysql_aurora, so the
-  # community 8.0.16 patch number is not present.
+  # Aurora MySQL 3 enforces CHECK constraints. When the version string carries
+  # the Aurora release instead of a community patch number, the leading 8.0 is
+  # enough to accept it.
   # @rbs (String) -> bool
   def aurora_enforces_check_constraints?(raw)
     leading = raw[/\A\d+\.\d+/]
@@ -96,18 +92,11 @@ class AddSolidObjectsEffectChecks < ActiveRecord::Migration[7.1]
 
   # @rbs () -> String
   def mysql_version_string
-    raw = if connection.respond_to?(:select_value)
-      connection.select_value("SELECT VERSION()")
-    elsif connection.respond_to?(:database_version)
-      connection.database_version
-    end
-    raw.to_s
+    connection.select_value("SELECT VERSION()").to_s
   end
 
-  # Rails MySQL adapters have reported database_version as a dotted string and
-  # as a packed integer such as 80015. SELECT VERSION() is a dotted string,
-  # sometimes with a distribution suffix. The match is anchored so a later
-  # dotted number, such as an Aurora release, is not read as the MySQL version.
+  # The match is anchored so a later dotted number, such as an Aurora release,
+  # is not read as the MySQL version.
   # @rbs (untyped) -> Gem::Version
   def parse_mysql_version(raw)
     text = raw.to_s

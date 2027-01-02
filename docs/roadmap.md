@@ -78,9 +78,9 @@
   the runtime constructors and a packaged consumer with strict Steep diagnostics
 - Actor-to-actor asynchronous outbox delivery. Effects and broadcasts use
   portable status rows with polling indexes and database check constraints on
-  status, which works on SQLite, PostgreSQL, and MySQL 8.0.16 or newer.
-  MySQL 8.0.0 through 8.0.15 parse those constraints without enforcing them.
-  Aurora MySQL 3 reports a MySQL 8.0-compatible version and enforces them.
+  status, which works on SQLite, PostgreSQL, and MySQL 8.0.16 or newer using
+  InnoDB. MySQL 8.0.0 through 8.0.15 parse those constraints without enforcing
+  them. Aurora MySQL 3 reports a MySQL 8.0-compatible version and enforces them.
   A future version may add narrow ready/claimed membership tables for very
   large outboxes, as messages already have
 - One-shot and recurring reminders with `:latest` or `:all` catch-up, exercised

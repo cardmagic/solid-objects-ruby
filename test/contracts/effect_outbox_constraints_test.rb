@@ -21,12 +21,12 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
 
     # Sinks for the recovery contract check: the test asserts the retired
     # effect state, and these messages are never delivered.
-    # @rbs (effect_id: String, ?arguments: untyped) -> nil
+    # @rbs (effect_id: String, arguments: untyped) -> nil
     def contract_retired(effect_id:, arguments:)
       nil
     end
 
-    # @rbs (effect_id: String, ?arguments: untyped) -> nil
+    # @rbs (effect_id: String, arguments: untyped) -> nil
     def contract_checked(effect_id:, arguments:)
       nil
     end
@@ -180,6 +180,7 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
     error = assert_raises(RuntimeError) { apply(migration, connection, :up) }
     assert_match(/MySQL 8\.0\.15/, error.message)
     assert_match(/8\.0\.16/, error.message)
+    assert_equal 1, connection.version_queries
     refute connection.constraint_added
   end
 
@@ -228,10 +229,12 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
 
       define_method(:adapter_name) { "Mysql2" }
       define_method(:select_value) do |sql|
+        @version_queries = (@version_queries || 0) + 1 if sql.match?(/VERSION/i)
         return version if sql.match?(/VERSION/i)
 
         0
       end
+      define_method(:version_queries) { @version_queries || 0 }
       define_method(:add_check_constraint) { |*| @constraint_added = true }
       define_method(:remove_check_constraint) { |*| nil }
     end.new

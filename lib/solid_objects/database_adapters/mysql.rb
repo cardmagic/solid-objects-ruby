@@ -48,6 +48,19 @@ module SolidObjects
         Gem::Version.new("8.0.16")
       end
 
+      # Aurora MySQL 3 reports a MySQL 8.0-compatible version, sometimes as
+      # 8.0.mysql_aurora.<release>. Gem::Version cannot compare that string, and
+      # a bare 8.0 would look older than 8.0.16 even though Aurora 3 enforces
+      # CHECK constraints.
+      # @rbs () -> Gem::Version
+      def server_version
+        with_connection do |connection|
+          raw = connection.select_value("SELECT VERSION()").to_s
+          raw = connection.database_version.to_s if raw.empty?
+          normalize_server_version(raw)
+        end
+      end
+
       # @rbs () -> String
       def current_time_expression
         "CURRENT_TIMESTAMP(6)"
@@ -111,6 +124,19 @@ module SolidObjects
         return error.error_code if error.respond_to?(:error_code)
 
         nil
+      end
+
+      # @rbs (String) -> Gem::Version
+      def normalize_server_version(raw)
+        if raw.match?(/aurora/i)
+          leading = raw[/\A\d+\.\d+/]
+          return Gem::Version.new("8.0.16") if leading && Gem::Version.new(leading) >= Gem::Version.new("8.0")
+        end
+
+        dotted = raw[/\A\d+\.\d+\.\d+/]
+        return Gem::Version.new(dotted) if dotted
+
+        Gem::Version.new(raw)
       end
     end
   end
