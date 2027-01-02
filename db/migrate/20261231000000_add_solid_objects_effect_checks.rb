@@ -96,15 +96,9 @@ class AddSolidObjectsEffectChecks < ActiveRecord::Migration[7.1]
   end
 
   # The match is anchored so a later dotted number, such as an Aurora release,
-  # is not read as the MySQL version. A digits-only value is a packed integer,
-  # not a dotted version.
+  # is not read as the MySQL version.
   # @rbs (String) -> Gem::Version
   def parse_mysql_version(raw)
-    if raw.match?(/\A\d+\z/)
-      packed = raw.to_i
-      return Gem::Version.new("#{packed / 10_000}.#{(packed / 100) % 100}.#{packed % 100}")
-    end
-
     dotted = raw[/\A\d+(?:\.\d+)+/]
     return Gem::Version.new(dotted) if dotted
 

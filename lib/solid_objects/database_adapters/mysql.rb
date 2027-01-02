@@ -129,8 +129,8 @@ module SolidObjects
       # @rbs (String) -> Gem::Version
       def normalize_server_version(raw)
         leading = raw[/\A\d+(?:\.\d+)*/]
-        if raw.match?(/aurora/i)
-          return Gem::Version.new("8.0.16") if leading && Gem::Version.new(leading) >= Gem::Version.new("8.0")
+        if raw.match?(/aurora/i) && leading && Gem::Version.new(leading) >= Gem::Version.new("8.0")
+          return Gem::Version.new("8.0.16")
         end
 
         return Gem::Version.new(leading) if leading
