@@ -281,6 +281,21 @@ bundle exec solid_objects dead_letters
 bundle exec solid_objects retry_dead_letter 123
 ```
 
+`solid_objects snapshot` prints one actor's committed state as JSON, the
+command-line counterpart of `reference.snapshot`:
+
+```bash
+bundle exec solid_objects snapshot ORDER_CART 42
+```
+
+It resolves the actor type through the application's registry and reads the
+state through the deny-by-default `authorize_query` policy, so a host that
+has not enabled queries exits non-zero with a denial naming `authorize_query`
+and prints no state. An actor with no stored instance prints its initial state
+without creating an instance or message; flag-like actor IDs work after `--`
+(`bundle exec solid_objects snapshot ORDER_CART -- --shard`), and
+`--environment`/`-e` selects the Rails environment to boot.
+
 ## Configuration
 
 Configure Solid Objects in `config/initializers/solid_objects.rb`:

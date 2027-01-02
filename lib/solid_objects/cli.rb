@@ -73,6 +73,26 @@ module SolidObjects
 
     map "inspect" => :inspect_actor
 
+    desc "snapshot ACTOR_TYPE ACTOR_ID", "Print one actor's committed state"
+    option :environment, type: :string, aliases: "-e"
+
+    # @rbs (*String) -> void
+    def snapshot(*arguments)
+      if arguments.size != 2
+        warn "snapshot requires exactly two arguments"
+        exit 1
+      elsif arguments.any?(&:empty?)
+        warn "snapshot ACTOR_TYPE and ACTOR_ID must not be empty"
+        exit 1
+      end
+
+      actor_type, actor_id = arguments
+      boot_application
+      reference = SolidObjects.registry.fetch(actor_type).ref(actor_id)
+      state_snapshot = SolidObjects.client.snapshot(reference, authorization_context: { source: "cli" })
+      puts JSON.pretty_generate(state_snapshot.to_h)
+    end
+
     desc "send ACTOR_TYPE ACTOR_ID OPERATION", "Enqueue one actor operation with JSON arguments"
     option :environment, type: :string, aliases: "-e"
     option :args, type: :string, desc: "JSON object of operation arguments (default {})"
