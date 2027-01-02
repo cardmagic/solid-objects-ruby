@@ -184,12 +184,29 @@ class EffectOutboxConstraintsTest < ActiveSupport::TestCase
     refute connection.constraint_added
   end
 
+  test "reads a two-component MySQL version as major.minor" do
+    migration = migrations.fetch(migration_index)
+    connection = mysql_connection_stub(version: "8.1")
+
+    apply(migration, connection, :up)
+    assert connection.constraint_added
+  end
+
   test "accepts Aurora MySQL 3 even when VERSION reports an Aurora release" do
     migration = migrations.fetch(migration_index)
     connection = mysql_connection_stub(version: "8.0.mysql_aurora.3.05.2")
 
     apply(migration, connection, :up)
     assert connection.constraint_added
+  end
+
+  test "refuses Aurora MySQL 2" do
+    migration = migrations.fetch(migration_index)
+    connection = mysql_connection_stub(version: "5.7.mysql_aurora.2.11.2")
+
+    error = assert_raises(RuntimeError) { apply(migration, connection, :up) }
+    assert_match(/5\.7\.mysql_aurora\.2\.11\.2/, error.message)
+    refute connection.constraint_added
   end
 
   private

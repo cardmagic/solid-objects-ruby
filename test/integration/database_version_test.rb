@@ -111,6 +111,36 @@ class DatabaseVersionTest < ActiveSupport::TestCase
     restore(adapter, :with_connection)
   end
 
+  test "Aurora MySQL 2 is reported as an unsupported server version" do
+    skip unless database_family == :mysql
+
+    adapter = SolidObjects.database_adapter
+    adapter.define_singleton_method(:with_connection) do |&block|
+      block.call(Struct.new(:database_version).new("5.7").tap do |connection|
+        connection.define_singleton_method(:select_value) { |_sql| "5.7.mysql_aurora.2.11.2" }
+      end)
+    end
+
+    version = adapter.server_version
+    restore(adapter, :with_connection)
+
+    assert_equal Gem::Version.new("5.7"), version
+    assert_operator version, :<, adapter.minimum_server_version
+
+    adapter.define_singleton_method(:server_version) { version }
+    begin
+      check = SolidObjects::Doctor.new.call.check(:database_server)
+
+      assert_equal :warn, check.status
+      assert_match(/older than/, check.message)
+      refute_match(/could not be verified/, check.message)
+    ensure
+      restore(adapter, :server_version)
+    end
+  ensure
+    restore(adapter, :with_connection)
+  end
+
   test "MySQL verifies that Solid Objects tables use InnoDB" do
     skip unless database_family == :mysql
 
