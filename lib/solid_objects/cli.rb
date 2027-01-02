@@ -73,6 +73,36 @@ module SolidObjects
 
     map "inspect" => :inspect_actor
 
+    desc "snapshot ACTOR_TYPE ACTOR_ID", "Print one actor's committed state"
+    option :environment, type: :string, aliases: "-e"
+
+    # @rbs (*String) -> void
+    def snapshot(*arguments)
+      if arguments.size != 2
+        warn "snapshot requires exactly two arguments"
+        exit 1
+      elsif arguments.any?(&:empty?)
+        warn "snapshot ACTOR_TYPE and ACTOR_ID must not be empty"
+        exit 1
+      end
+
+      actor_type, actor_id = arguments
+      boot_application
+      reference = SolidObjects.registry.fetch(actor_type).ref(actor_id)
+      begin
+        state_snapshot = SolidObjects.client.snapshot(reference, authorization_context: { source: "cli" })
+      rescue SolidObjects::Unauthorized => error
+        # Snapshot reads are denied by the authorize_query policy, and the
+        # policy's own message already names the setting that grants access.
+        # Answer the denial here so the guidance stays policy-correct: the
+        # executable's generic Unauthorized handling would append an
+        # authorize_administration hint that does not grant snapshot reads.
+        warn "solid_objects: #{error.message}"
+        exit 1
+      end
+      puts JSON.pretty_generate(state_snapshot.to_h)
+    end
+
     desc "send ACTOR_TYPE ACTOR_ID OPERATION", "Enqueue one actor operation with JSON arguments"
     option :environment, type: :string, aliases: "-e"
     option :args, type: :string, desc: "JSON object of operation arguments (default {})"

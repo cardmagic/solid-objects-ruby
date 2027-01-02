@@ -11,6 +11,9 @@ module SolidObjects
     # @rbs (String, String) -> void
     def inspect_actor: (String, String) -> void
 
+    # @rbs (*String) -> void
+    def snapshot: (*String) -> void
+
     # @rbs (String, String, String) -> void
     def send_message: (String, String, String) -> void
 

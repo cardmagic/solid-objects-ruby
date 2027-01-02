@@ -29,6 +29,18 @@
   `--environment`/`-e`, fails with a clear message without enqueueing when
   `--args` is not a JSON object, and exits non-zero with the denial message
   when authorization denies the call.
+- `solid_objects snapshot` prints one actor's committed state as JSON from
+  the command line, the operator counterpart of `reference.snapshot`:
+  `bundle exec solid_objects snapshot ORDER_CART 42` resolves the actor type
+  through the application's registry and prints the state object itself with
+  string keys, two-space indentation, and a trailing newline, without a
+  wrapper. The read goes through the deny-by-default `authorize_query` policy
+  as a `__snapshot__` query, so a host that has not enabled queries exits
+  non-zero with a denial naming `authorize_query` instead of printing state.
+  An actor with no stored instance prints its initial state without creating
+  an instance or message, the command accepts `--environment`/`-e`, flag-like
+  actor IDs work after `--` (`solid_objects snapshot ORDER_CART -- --shard`),
+  and missing, extra, or empty arguments exit non-zero without printing state.
 - The operator dashboard can destroy an instance from its instance page,
   matching the destroy action of the solid-objects-js dashboard. The
   `Destroy instance` panel posts to `POST /solid_objects/instances/:id/destroy`
