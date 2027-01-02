@@ -89,7 +89,17 @@ module SolidObjects
       actor_type, actor_id = arguments
       boot_application
       reference = SolidObjects.registry.fetch(actor_type).ref(actor_id)
-      state_snapshot = SolidObjects.client.snapshot(reference, authorization_context: { source: "cli" })
+      begin
+        state_snapshot = SolidObjects.client.snapshot(reference, authorization_context: { source: "cli" })
+      rescue SolidObjects::Unauthorized => error
+        # Snapshot reads are denied by the authorize_query policy, and the
+        # policy's own message already names the setting that grants access.
+        # Answer the denial here so the guidance stays policy-correct: the
+        # executable's generic Unauthorized handling would append an
+        # authorize_administration hint that does not grant snapshot reads.
+        warn "solid_objects: #{error.message}"
+        exit 1
+      end
       puts JSON.pretty_generate(state_snapshot.to_h)
     end
 

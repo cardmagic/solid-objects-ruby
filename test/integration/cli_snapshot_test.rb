@@ -61,14 +61,18 @@ class CLISnapshotTest < ActiveSupport::TestCase
     assert_equal({ source: "cli" }, call.fetch(:authorization_context))
   end
 
-  test "snapshot raises under the default-deny query policy" do
+  test "snapshot exits 1 with the query-policy denial under the default-deny query policy" do
     SolidObjects.configuration.authorize_query = ->(**) { false }
 
-    error = assert_raises(SolidObjects::Unauthorized) do
-      capture_io { cli_command.snapshot("cli-snapshot", "s5") }
+    error = nil
+    stdout, stderr = capture_io do
+      error = assert_raises(SystemExit) { cli_command.snapshot("cli-snapshot", "s5") }
     end
 
-    assert_match(/authorize_query/, error.message)
+    assert_equal 1, error.status
+    assert_equal "", stdout
+    assert_match(/authorize_query/, stderr)
+    refute_match(/authorize_administration/, stderr)
     assert_equal 0, SolidObjects::Instance.count
   end
 
@@ -130,6 +134,7 @@ class CLISnapshotTest < ActiveSupport::TestCase
       refute status.success?
       assert_equal "", stdout
       assert_match(/authorize_query/, error_output)
+      refute_match(/authorize_administration/, error_output)
       refute_match(/lib\/solid_objects\/cli\.rb:\d+/, error_output)
     end
   end
